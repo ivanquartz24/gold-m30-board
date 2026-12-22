@@ -1,54 +1,98 @@
-export default async function handler(req, res) {
-  const tdKey = process.env.TWELVEDATA_API_KEY;
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+async function sendTelegram(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
+  return fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text })
+  });
+}
 
-  async function sendTelegram(text) {
-    const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text })
-    });
-    return r.json();
-  }
-
-  if (req.query.test === "1") {
-    const tg = await sendTelegram("Gold M30 Board test OK. Telegram alerts connected.");
-    return res.status(200).json({ test: true, telegram: tg.ok });
-  }
-
-  const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=100&apikey=${tdKey}`;
+export default async function handler(req, res) {
+  const key = process.env.TWELVEDATA_API_KEY;
+  const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=200&apikey=${key}`;
   const data = await (await fetch(url)).json();
   if (!data.values) return res.status(500).json(data);
 
-  const candles = data.values.reverse().map(v => ({
-    time: v.datetime,
-    open: +v.open, high: +v.high, low: +v.low, close: +v.close
+  const all = data.values.reverse().map(v => ({
+    time: v.datetime, open: +v.open, high: +v.high, low: +v.low, close: +v.close
   }));
+  const candles = all.slice(0, -1);
   const closes = candles.map(c => c.close);
-
-  let ema = closes[0];
-  const k = 2 / (50 + 1);
-  for (const c of closes) ema = c * k + ema * (1 - k);
-
-  let gains = 0, losses = 0;
-  for (let i = closes.length - 14; i < closes.length; i++) {
-    const d = closes[i] - closes[i - 1];
-    if (d > 0) gains += d; else losses -= d;
-  }
-  const rsi = losses === 0 ? 100 : 100 - 100 / (1 + gains / losses);
-
-  const last = candles[candles.length - 2];
+  const last = candles[candles.length - 1];
   const price = last.close;
-  let signal = "NO SETUP";
-  if (price > ema && rsi >= 50 && rsi <= 65 && last.close > last.open) signal = "BUY WATCH";
-  if (price < ema && rsi <= 50 && rsi >= 35 && last.close < last.open) signal = "SELL WATCH";
 
-  const msg = `GOLD M30 ${signal}\nPrice: ${price.toFixed(2)}\nEMA50: ${ema.toFixed(2)}\nRSI14: ${rsi.toFixed(1)}\nCandle: ${last.time}`;
+  let ema = closes.slice(0, 50).reduce((a, b) => a + b, 0) / 50;
+  const k = 2 / 51;
+  for (let i = 50; i < closes.length; i++) ema = closes[i] * k + ema * (1 - k);
+
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= 14; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) gain += d; else loss -= d;
+  }
+  gain /= 14; loss /= 14;
+  for (let i = 15; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    gain = (gain * 13 + Math.max(d, 0)) / 14;
+    loss = (loss * 13 + Math.max(-d, 0)) / 14;
+  }
+  const rsi = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+
+  let atr = 0;
+  for (let i = candles.length - 14; i < candles.length; i++) {
+    const c = candles[i], p = candles[i - 1];
+    atr += Math.max(c.high - c.low, Math.abs(c.high - p.close), Math.abs(c.low - p.close));
+  }
+  atr /= 14;
+
+  const recent = candles.slice(-48);
+  let resistance = Math.max(...recent.map(c => c.high));
+  let support = Math.min(...recent.map(c => c.low));
+  const highs = [], lows = [];
+  for (let i = 2; i < recent.length - 2; i++) {
+    const c = recent[i];
+    if (c.high > recent[i-1].high && c.high > recent[i-2].high && c.high > recent[i+1].high && c.high > recent[i+2].high) highs.push(c.high);
+    if (c.low < recent[i-1].low && c.low < recent[i-2].low && c.low < recent[i+1].low && c.low < recent[i+2].low) lows.push(c.low);
+  }
+  const above = highs.filter(h => h > price + atr * 0.2);
+  const below = lows.filter(l => l < price - atr * 0.2);
+  if (above.length) resistance = Math.min(...above);
+  if (below.length) support = Math.max(...below);
+
+  const bull = last.close > last.open;
+  const bear = last.close < last.open;
+  let signal = "NO SETUP", plan = null;
+
+  if (price > ema && rsi >= 50 && rsi <= 65) signal = bull ? "BUY SETUP" : "BUY WATCH";
+  if (price < ema && rsi <= 50 && rsi >= 35) signal = bear ? "SELL SETUP" : "SELL WATCH";
+
+  if (signal === "BUY SETUP" || signal === "SELL SETUP") {
+    const buy = signal.startsWith("BUY");
+    const risk = atr * 1.2;
+    const levelDist = buy ? resistance - price : price - support;
+    if (levelDist < risk * 1.3) {
+      signal = buy ? "BUY WATCH" : "SELL WATCH";
+    } else {
+      const tpDist = Math.min(levelDist, risk * 2.5);
+      plan = {
+        entry: price,
+        sl: buy ? price - risk : price + risk,
+        tp: buy ? price + tpDist : price - tpDist,
+        rr: tpDist / risk
+      };
+    }
+  }
+
+  const f = n => n.toFixed(2);
+  let msg = `GOLD M30 ${signal}\nPrice: ${f(price)}\nEMA50: ${f(ema)}\nRSI: ${rsi.toFixed(1)}\nSupport: ${f(support)}\nResistance: ${f(resistance)}\nCandle: ${last.time}`;
+  if (plan) msg += `\n\nEntry: ${f(plan.entry)}\nStop Loss: ${f(plan.sl)}\nTake Profit: ${f(plan.tp)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
+  else if (signal.includes("WATCH")) msg += `\n\nNo entry yet. Wait confirmation / better level.`;
+
   let sent = false;
   if (signal !== "NO SETUP" || req.query.force === "1") {
     const tg = await sendTelegram(msg);
     sent = tg.ok;
   }
-  return res.status(200).json({ signal, price, ema, rsi, sent });
+  return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan, sent, candle: last.time });
 }
