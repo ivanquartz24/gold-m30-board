@@ -10,7 +10,7 @@ async function sendTelegram(text) {
 
 export default async function handler(req, res) {
   
-const key = process.env.TWELVEDATA_API_KEY || process.env.TWELVE_DATA_API_KEY || process.env.TWELVEDATA_KEY;`
+const key = process.env.TWELVEDATA_API_KEY || process.env.TWELVE_DATA_API_KEY || process.env.TWELVEDATA_KEY;
 
   const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=200&apikey=${key}`;
   const data = await (await fetch(url)).json();
