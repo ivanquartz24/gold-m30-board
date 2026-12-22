@@ -88,7 +88,7 @@ const key = process.env.TWELVEDATA_API_KEY;
 
   const f = n => n.toFixed(2);
   let msg = `GOLD M30 ${signal}\nPrice: ${f(price)}\nEMA50: ${f(ema)}\nRSI: ${rsi.toFixed(1)}\nSupport: ${f(support)}\nResistance: ${f(resistance)}\nCandle: ${last.time}`;
-  if (plan) msg += `\n\nEntry: ${f(plan.entry)}\nStop Loss: ${f(plan.sl)}\nTake Profit: ${f(plan.tp)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
+  if (plan) msg += `\n\nEntry Zone: ${f(plan.entry-atr*0.25)} - ${f(plan.entry+atr*0.25)}\nStop Loss Zone: ${f(plan.sl-atr*0.2)} - ${f(plan.sl+atr*0.2)}\nTP1 Zone: ${f(plan.entry+(plan.tp-plan.entry)*0.5-atr*0.2)} - ${f(plan.entry+(plan.tp-plan.entry)*0.5+atr*0.2)}\nTP2 Zone: ${f(plan.tp-atr*0.2)} - ${f(plan.tp+atr*0.2)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
   else if (signal.includes("WATCH")) msg += `\n\nNo entry yet. Wait confirmation / better level.`;
 
   let sent = false;
