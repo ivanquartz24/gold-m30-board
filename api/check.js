@@ -14,8 +14,7 @@ const key = process.env.TWELVEDATA_API_KEY;
 
   const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=200&apikey=${key}`;
   const data = await (await fetch(url)).json();
-  if (!data.values) return res.status(500).json(data);
-
+  if (!data.values || data.values.length < 60) return res.json({ error: data.message || "No data", sent: false });
   const all = data.values.reverse().map(v => ({
     time: v.datetime, open: +v.open, high: +v.high, low: +v.low, close: +v.close
   }));
