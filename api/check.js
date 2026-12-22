@@ -92,7 +92,7 @@ const key = process.env.TWELVEDATA_API_KEY;
   else if (signal.includes("WATCH")) msg += `\n\nNo entry yet. Wait confirmation / better level.`;
 
   let sent = false;
-  if (signal !== "NO SETUP" || req.query.force === "1") {
+  if (plan || req.query.force === "1") {
     const tg = await sendTelegram(msg);
     sent = tg.ok;
   }
