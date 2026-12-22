@@ -93,7 +93,7 @@ const key = process.env.TWELVEDATA_API_KEY;
   let sent = false;
   const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
   const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
-  if ((new Date().getUTCMinutes() % 30) <= 2 || req.query.force === "1") {
+  if (marketOpen && signal !== "NO SETUP" && ((now.getUTCMinutes() % 30) <= 2 || req.query.force === "1")) {
     const tg = await sendTelegram(msg);
     sent = tg.ok;
   }
