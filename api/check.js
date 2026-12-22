@@ -73,7 +73,7 @@ const key = process.env.TWELVEDATA_API_KEY;
     const buy = signal.startsWith("BUY");
     const risk = atr * 1.2;
     const levelDist = buy ? resistance - price : price - support;
-    if (levelDist < risk * 1.3) {
+    if (levelDist < risk * 0.8) {
       signal = buy ? "BUY WATCH" : "SELL WATCH";
     } else {
       const tpDist = Math.min(levelDist, risk * 2.5);
