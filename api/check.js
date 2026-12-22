@@ -92,6 +92,7 @@ const key = process.env.TWELVEDATA_API_KEY;
   else if (signal.includes("WATCH")) { const d = signal.startsWith("BUY") ? 1 : -1; const r = atr * 1.2; msg += `\n\nPreview Zones - No entry yet\nEntry Zone: ${f(price-atr*0.25)} - ${f(price+atr*0.25)}\nStop Loss Zone: ${f(price-d*r-atr*0.2)} - ${f(price-d*r+atr*0.2)}\nTP1 Zone: ${f(price+d*r*1.25-atr*0.2)} - ${f(price+d*r*1.25+atr*0.2)}\nTP2 Zone: ${f(price+d*r*2.5-atr*0.2)} - ${f(price+d*r*2.5+atr*0.2)}`; }
   let sent = false;
   const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
+  const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
   if ((new Date().getUTCMinutes() % 30) <= 2 || req.query.force === "1") {
     const tg = await sendTelegram(msg);
     sent = tg.ok;
