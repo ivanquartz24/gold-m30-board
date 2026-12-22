@@ -89,8 +89,7 @@ const key = process.env.TWELVEDATA_API_KEY;
   const f = n => n.toFixed(2);
   let msg = `GOLD M30 ${signal}\nPrice: ${f(price)}\nEMA50: ${f(ema)}\nRSI: ${rsi.toFixed(1)}\nSupport: ${f(support)}\nResistance: ${f(resistance)}\nCandle: ${last.time}`;
   if (plan) msg += `\n\nEntry Zone: ${f(plan.entry-atr*0.25)} - ${f(plan.entry+atr*0.25)}\nStop Loss Zone: ${f(plan.sl-atr*0.2)} - ${f(plan.sl+atr*0.2)}\nTP1 Zone: ${f(plan.entry+(plan.tp-plan.entry)*0.5-atr*0.2)} - ${f(plan.entry+(plan.tp-plan.entry)*0.5+atr*0.2)}\nTP2 Zone: ${f(plan.tp-atr*0.2)} - ${f(plan.tp+atr*0.2)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
-  else if (signal.includes("WATCH")) msg += `\n\nNo entry yet. Wait confirmation / better level.`;
-
+  else if (signal.includes("WATCH")) { const d = signal.startsWith("BUY") ? 1 : -1; const r = atr * 1.2; msg += `\n\nPreview Zones - No entry yet\nEntry Zone: ${f(price-atr*0.25)} - ${f(price+atr*0.25)}\nStop Loss Zone: ${f(price+d*r-atr*0.2)} - ${f(price+d*r+atr*0.2)}\nTP1 Zone: ${f(price+d*r*1.25-atr*0.2)} - ${f(price+d*r*1.25+atr*0.2)}\nTP2 Zone: ${f(price+d*r*2.5-atr*0.2)} - ${f(price+d*r*2.5+atr*0.2)}`; }
   let sent = false;
   if (plan || req.query.force === "1") {
     const tg = await sendTelegram(msg);
