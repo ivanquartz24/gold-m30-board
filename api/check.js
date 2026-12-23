@@ -140,7 +140,14 @@ if (signal === "SELL NOW" && sellScore < buyScore + 2) { signal = "SELL WATCH"; 
   
   else if (signal.includes("WATCH")) { const d = signal.startsWith("BUY") ? 1 : -1; const r = atr * 1.2; msg += `\n\nPreview Zones - No entry yet\nEntry Zone: ${f(price-atr*0.25)} - ${f(price+atr*0.25)}\nStop Loss Zone: ${f(price-d*r-atr*0.2)} - ${f(price-d*r+atr*0.2)}\nTP1 Zone: ${f(price+d*r*1.25-atr*0.2)} - ${f(price+d*r*1.25+atr*0.2)}\nTP2 Zone: ${f(price+d*r*2.5-atr*0.2)} - ${f(price+d*r*2.5+atr*0.2)}`; }
   msg += `\nMajor above: ${f(majorHigh)}\nMajor below: ${f(majorLow)}`;
-  let sent = false;
+ let tradeAlert = "";
+if (lastSignalSent === "BUY" && signal.startsWith("SELL")) tradeAlert = `⚠️ CLOSE BUY\nSell reversal confirmed against your buy.\nClose buy. Do not chase sell if entry zone passed.`;
+else if (lastSignalSent === "SELL" && signal.startsWith("BUY")) tradeAlert = `⚠️ CLOSE SELL\nBuy reversal confirmed against your sell.\nClose sell. Do not chase buy if entry zone passed.`;
+else if (lastSignalSent === "BUY" && sellScore > buyScore && price < support) tradeAlert = `⚠️ CLOSE BUY\nSellers winning ${sellScore}-${buyScore} and support broken.\nThis is reversal, not pullback.`;
+else if (lastSignalSent === "SELL" && buyScore > sellScore && price > resistance) tradeAlert = `⚠️ CLOSE SELL\nBuyers winning ${buyScore}-${sellScore} and resistance broken.\nThis is reversal, not pullback.`;
+else if (lastSignalSent === "BUY" && sellScore > buyScore) { tradeAlert = `⚠️ BUY DANGER\nDirection changing against buy, but support still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "BUY NOW"; req.query.force = "1"; }
+else if (lastSignalSent === "SELL" && buyScore > sellScore) { tradeAlert = `⚠️ SELL DANGER\nDirection changing against sell, but resistance still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "SELL NOW"; req.query.force = "1"; }
+if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
   const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
   const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
   signal = signal === "NO SETUP" ? signal : signal.includes("NOW") ? (signal.startsWith("BUY") ? "BUY" : "SELL") : "WAIT"; if (typeof msg === "string") msg = msg.replace(/BUY NOW|SELL NOW|BUY WATCH|SELL WATCH/g, signal); if (signal === lastSignalSent && req.query.force !== "1") signal = "NO SETUP"; if (marketOpen && signal !== "NO SETUP" && ((now.getUTCMinutes() % 30) <= 2 || req.query.force === "1")) {
