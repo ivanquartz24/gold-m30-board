@@ -19,7 +19,7 @@ const key = process.env.TWELVEDATA_API_KEY;
     time: v.datetime, open: +v.open, high: +v.high, low: +v.low, close: +v.close
   }));
   const periodStart = Math.floor(new Date().getUTCMinutes() / 30) * 30;
-const lastMinute = +all[all.length - 1].datetime.slice(14, 16);
+const lastMinute = +all[all.length - 1].time.slice(14, 16);
 const candles = lastMinute === periodStart ? all.slice(0, -1) : all;
   const closes = candles.map(c => c.close);
   const last = candles[candles.length - 1];
