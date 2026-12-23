@@ -106,7 +106,7 @@ else if (plan && buy) signal = "BUY NOW";
 const engulfSell = last.close < last.open && prev.close > prev.open && last.close < prev.open;
 const nearSupport = price - support <= atr * 0.9;
 const nearResistance = resistance - price <= atr * 0.9;
-if (!plan && engulfBuy && nearSupport && strongBody && !weakBuy) {
+if (!plan && nearSupport && last.close > last.open && lowerWick > body * 2 && rsi < 45) { signal = "BUY NOW - REVERSAL"; const risk = Math.max(price - last.low, atr * 0.9); const tp = price + risk * 2; plan = { side: "BUY", entry: price, sl: price - risk, tp, rr: (tp - price) / risk }; } if (!plan && engulfBuy && nearSupport && strongBody && !weakBuy) {
   const risk = Math.max(price - (last.low - 1), 2);
   const tp = Math.min(resistance, price + risk * 2);
   signal = "BUY NOW - REVERSAL";
