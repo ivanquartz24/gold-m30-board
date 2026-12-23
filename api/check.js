@@ -12,7 +12,7 @@ async function loadSignal(){try{const r=await fetch(process.env.KV_REST_API_URL+
 async function saveSignal(v){lastSignalSent=v;try{await fetch(process.env.KV_REST_API_URL+"/set/lastSignalSent/"+encodeURIComponent(v),{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});}catch(e){}}
 export default async function handler(req, res) {
   
-const key = process.env.TWELVEDATA_API_KEY;
+const key = process.env.TWELVEDATA_API_KEY;lastSignalSent = await loadSignal();
 
   const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=200&apikey=${key}`;
   const data = await (await fetch(url)).json();
