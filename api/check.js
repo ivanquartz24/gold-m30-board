@@ -197,6 +197,6 @@ if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
   
     const tg = await sendTelegram(msg);
     sent = tg.ok; console.log("Telegram result", JSON.stringify(tg));
- if (sent) await saveSignal(signal); }
+ if (sent) await saveSignal(signal); }  catch (e) { return res.status(500).json({ error: e.message }); }
   return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan,debug: { prev, last, nearSupport, body, lowerWick, buyScore, sellScore }, sent, force: req.query.force, marketOpen, hr, min: now.getUTCMinutes(), candle: last.time });
 }
