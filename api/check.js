@@ -194,7 +194,7 @@ if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
   if (zb) { req.query.force = "1"; msg = "🔥 ZONE BREAK: " + zb.reason + "\n\n" + msg; }
   const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
   const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
-  const signal = longScore>=3 && longScore>shortScore ? "BUY" : shortScore>=3 && shortScore>longScore ? "SELL" : "WAIT"; if(req.query.force==="1" || (marketOpen && (now.getUTCMinutes()%30)<=2)){
+  
     const tg = await sendTelegram(msg);
     sent = tg.ok; console.log("Telegram result", JSON.stringify(tg));
  if (sent) await saveSignal(signal); }
