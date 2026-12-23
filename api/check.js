@@ -147,5 +147,5 @@ if (signal === "SELL NOW" && sellScore < buyScore + 2) { signal = "SELL WATCH"; 
     const tg = await sendTelegram(msg);
     sent = tg.ok;
  lastSignalSent = signal; }
-  return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan, sent, candle: last.time });
+  return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan,debug: { prev, last, nearSupport, body, lowerWick, buyScore, sellScore }, sent, candle: last.time });
 }
