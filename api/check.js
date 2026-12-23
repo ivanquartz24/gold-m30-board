@@ -155,6 +155,6 @@ if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
   signal = signal === "NO SETUP" ? signal : signal.includes("NOW") ? (signal.startsWith("BUY") ? "BUY" : "SELL") : "WAIT"; if (typeof msg === "string") msg = msg.replace(/BUY NOW|SELL NOW|BUY WATCH|SELL WATCH/g, signal); if (signal === lastSignalSent && req.query.force !== "1") signal = "NO SETUP"; if (marketOpen && signal !== "NO SETUP" && ((now.getUTCMinutes() % 30) <= 2 || req.query.force === "1")) {
     const tg = await sendTelegram(msg);
     sent = tg.ok;
- lastSignalSent = signal; }
+ if (sent) await saveSignal(signal); }
   return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan,debug: { prev, last, nearSupport, body, lowerWick, buyScore, sellScore }, sent, candle: last.time });
 }
