@@ -8,6 +8,8 @@ async function sendTelegram(text) {
   });
 }
 let lastSignalSent = "";
+async function loadSignal(){try{const r=await fetch(process.env.KV_REST_API_URL+"/get/lastSignalSent",{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});const d=await r.json();return d.result||lastSignalSent;}catch(e){return lastSignalSent;}}
+async function saveSignal(v){lastSignalSent=v;try{await fetch(process.env.KV_REST_API_URL+"/set/lastSignalSent/"+encodeURIComponent(v),{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});}catch(e){}}
 export default async function handler(req, res) {
   
 const key = process.env.TWELVEDATA_API_KEY;
