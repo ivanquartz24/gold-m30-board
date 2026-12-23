@@ -114,7 +114,7 @@ const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SEL
   let signal = "NO SETUP", plan = null;
 
   if (price > ema && rsi >= 50 && rsi <= 65) signal = bull ? "BUY SETUP" : "WAIT";
-  if (price < ema && rsi <= 50 && rsi >= 35) signal = bear ? "SELL SETUP" : "SELL WATCH";
+  if (price < ema && rsi <= 50 && rsi >= 35) signal = bear ? "SELL SETUP" : "WAIT";
 const zb = zoneBreakSignal(candles, ema);
 console.log('Zone check:', zb);
 if (zb) signal = zb.signal + " SETUP"; // BUY SETUP / SELL SETUP
@@ -181,7 +181,7 @@ if (signal === "SELL NOW" && !zb && sellScore < buyScore + 2) { signal = "WAIT";
   let msg=`QUARTZ GOLD - ${signal}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
    msg += `\n${scoreText}`; if(!plan) msg += `\nBuy only if m30 closes above: ${f(triggerHigh)}\nSell only if m30 closes below: ${f(triggerLow)}\nLevel: ${levelSignal}`; if (plan) msg += `\n\nEntry Zone: ${f(plan.entry-atr*0.25)} - ${f(plan.entry+atr*0.25)}\nStop Loss Zone: ${f(plan.sl-atr*0.2)} - ${f(plan.sl+atr*0.2)}\nTP1 Zone: ${f(plan.entry+(plan.tp-plan.entry)*0.5-atr*0.2)} - ${f(plan.entry+(plan.tp-plan.entry)*0.5+atr*0.2)}\nTP2 Zone: ${f(plan.tp-atr*0.2)} - ${f(plan.tp+atr*0.2)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
   
-  else if (signal.includes("WATCH")) { const d = signal.startsWith("BUY") ? 1 : -1; const r = atr * 1.2; msg += `\n\nPreview Zones - No entry yet\nEntry Zone: ${f(price-atr*0.25)} - ${f(price+atr*0.25)}\nStop Loss Zone: ${f(price-d*r-atr*0.2)} - ${f(price-d*r+atr*0.2)}\nTP1 Zone: ${f(price+d*r*1.25-atr*0.2)} - ${f(price+d*r*1.25+atr*0.2)}\nTP2 Zone: ${f(price+d*r*2.5-atr*0.2)} - ${f(price+d*r*2.5+atr*0.2)}`; }
+  else if (signal.includes("WAIT")) { const d = signal.startsWith("BUY") ? 1 : -1; const r = atr * 1.2; msg += `\n\nPreview Zones - No entry yet\nEntry Zone: ${f(price-atr*0.25)} - ${f(price+atr*0.25)}\nStop Loss Zone: ${f(price-d*r-atr*0.2)} - ${f(price-d*r+atr*0.2)}\nTP1 Zone: ${f(price+d*r*1.25-atr*0.2)} - ${f(price+d*r*1.25+atr*0.2)}\nTP2 Zone: ${f(price+d*r*2.5-atr*0.2)} - ${f(price+d*r*2.5+atr*0.2)}`; }
   msg += `\nMajor above: ${f(majorHigh)}\nMajor below: ${f(majorLow)}`;
  let tradeAlert = "";
 if (lastSignalSent === "BUY" && signal.startsWith("SELL")) tradeAlert = `⚠️ CLOSE BUY\nSell reversal confirmed against your buy.\nClose buy. Do not chase sell if entry zone passed.`;
