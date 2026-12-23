@@ -21,7 +21,7 @@ const key = process.env.TWELVEDATA_API_KEY;
   const candles = all.slice(0, -1);
   const closes = candles.map(c => c.close);
   const last = candles[candles.length - 1];
-  const price = last.close;
+  const price = all[all.length - 1].close;
 
   let ema = closes.slice(0, 50).reduce((a, b) => a + b, 0) / 50;
   const k = 2 / 51;
