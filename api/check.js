@@ -94,6 +94,7 @@ const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SEL
       const strongBody = body >= atr * 0.35;
       const weakBuy = upperWick > body * 0.8;
       const weakBuy = upperWick > body * 0.8;
+      const weakSell = lowerWick > body * 0.8;
         rr: tpDist / risk
       };
     }
