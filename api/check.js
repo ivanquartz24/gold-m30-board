@@ -119,7 +119,20 @@ else if (!plan && engulfSell && nearResistance && strongBody && !weakSell) {
   plan = { entry: price, sl: last.high + 1, tp, rr: (price - tp) / risk };
 }
 else if (plan && !buy) signal = "SELL NOW";
-
+let buyScore = 0, sellScore = 0;
+const scoreBody = Math.abs(last.close - last.open);
+const scoreUpper = last.high - Math.max(last.open, last.close);
+const scoreLower = Math.min(last.open, last.close) - last.low;
+if (price > ema) buyScore += 2; else sellScore += 2;
+if (last.close > last.open) buyScore += strongBody ? 2 : 1;
+else sellScore += strongBody ? 2 : 1;
+if (scoreLower > scoreBody) buyScore += 1;
+if (scoreUpper > scoreBody) sellScore += 1;
+if (nearSupport) buyScore += 1;
+if (nearResistance) sellScore += 1;
+if (rsi > 55) buyScore += 1;
+if (rsi < 45) sellScore += 1;
+const scoreText = `Score: Buyers ${buyScore} - Sellers ${sellScore}`;
   const f = n => n.toFixed(2);
   let msg=`QUARTZ GOLD - ${signal}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
   msg += `\nBuy above: ${f(triggerHigh)}\nSell below: ${f(triggerLow)}\nLevel: ${levelSignal}`; if (plan) msg += `\n\nEntry Zone: ${f(plan.entry-atr*0.25)} - ${f(plan.entry+atr*0.25)}\nStop Loss Zone: ${f(plan.sl-atr*0.2)} - ${f(plan.sl+atr*0.2)}\nTP1 Zone: ${f(plan.entry+(plan.tp-plan.entry)*0.5-atr*0.2)} - ${f(plan.entry+(plan.tp-plan.entry)*0.5+atr*0.2)}\nTP2 Zone: ${f(plan.tp-atr*0.2)} - ${f(plan.tp+atr*0.2)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
