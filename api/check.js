@@ -92,7 +92,16 @@ const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SEL
         rr: tpDist / risk
       };
     }
-  }
+  }const body = Math.abs(last.close - last.open);
+const upperWick = last.high - Math.max(last.open, last.close);
+const lowerWick = Math.min(last.open, last.close) - last.low;
+const strongBody = body >= atr * 0.35;
+const weakBuy = upperWick > body * 0.8;
+const weakSell = lowerWick > body * 0.8;
+if (plan && buy && (weakBuy || !strongBody)) { signal = "NO TRADE - WEAK BUY"; plan = null; }
+else if (plan && !buy && (weakSell || !strongBody)) { signal = "NO TRADE - WEAK SELL"; plan = null; }
+else if (plan && buy) signal = "BUY NOW";
+else if (plan && !buy) signal = "SELL NOW";
 
   const f = n => n.toFixed(2);
   let msg=`QUARTZ GOLD - ${signal}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
