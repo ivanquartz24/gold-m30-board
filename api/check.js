@@ -98,6 +98,7 @@ const lowerWick = Math.min(last.open, last.close) - last.low;
 const strongBody = body >= atr * 0.35;
 const weakBuy = upperWick > body * 0.8;
 const weakSell = lowerWick > body * 0.8;
+  const buy = signal.startsWith("BUY");
 if (plan && buy && (weakBuy || !strongBody)) { signal = "NO TRADE - WEAK BUY"; plan = null; }
 else if (plan && !buy && (weakSell || !strongBody)) { signal = "NO TRADE - WEAK SELL"; plan = null; }
 else if (plan && buy) signal = "BUY NOW";
