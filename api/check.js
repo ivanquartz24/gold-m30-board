@@ -60,8 +60,10 @@ const key = process.env.TWELVEDATA_API_KEY;
   const below = lows.filter(l => l < price - atr * 0.2);
   if (above.length) resistance = Math.min(...above);
   if (below.length) support = Math.max(...below);
-  const triggerHigh = Math.max(...candles.slice(-11,-1).map(c=>c.high));
-const triggerLow = Math.min(...candles.slice(-11,-1).map(c=>c.low));
+  const triggerHigh = resistance;
+const triggerLow = support;
+const majorHigh = Math.max(...recent.map(c => c.high));
+const majorLow = Math.min(...recent.map(c => c.low));
 const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SELL BREAKOUT' : 'WAIT BETWEEN LEVELS';
 
   const bull = last.close > last.open;
