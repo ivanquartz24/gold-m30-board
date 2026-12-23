@@ -134,7 +134,7 @@ if (zb) signal = zb.signal + " SETUP"; // BUY SETUP / SELL SETUP
         rr: tpDist / risk
       };
     }
-  }const body = Math.abs(last.close - last.open);
+  const body = Math.abs(last.close - last.open);
 const upperWick = last.high - Math.max(last.open, last.close);
 const lowerWick = Math.min(last.open, last.close) - last.low;
 const strongBody = body >= atr * 0.35;
