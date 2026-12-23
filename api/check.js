@@ -143,7 +143,7 @@ if (signal === "SELL NOW" && sellScore < buyScore + 2) { signal = "SELL WATCH"; 
   let sent = false;
   const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
   const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
-  if (marketOpen && signal !== "NO SETUP" && ((now.getUTCMinutes() % 30) <= 2 || req.query.force === "1")) {
+  if (signal === lastSignalSent && req.query.force !== "1") signal = "NO SETUP"; if (marketOpen && signal !== "NO SETUP" && ((now.getUTCMinutes() % 30) <= 2 || req.query.force === "1")) {
     const tg = await sendTelegram(msg);
     sent = tg.ok;
   }
