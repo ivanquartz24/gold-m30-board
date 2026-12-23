@@ -146,6 +146,6 @@ if (signal === "SELL NOW" && sellScore < buyScore + 2) { signal = "SELL WATCH"; 
   if (signal === lastSignalSent && req.query.force !== "1") signal = "NO SETUP"; if (marketOpen && signal !== "NO SETUP" && ((now.getUTCMinutes() % 30) <= 2 || req.query.force === "1")) {
     const tg = await sendTelegram(msg);
     sent = tg.ok;
-  }
+ lastSignalSent = signal; }
   return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan, sent, candle: last.time });
 }
