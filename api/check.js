@@ -88,6 +88,7 @@ const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SEL
         entry: price,
         sl: buy ? price - risk : price + risk,
         tp: buy ? price + tpDist : price - tpDist,
+        const body = Math.abs(last.close - last.open);
         rr: tpDist / risk
       };
     }
