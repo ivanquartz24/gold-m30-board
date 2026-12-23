@@ -152,6 +152,7 @@ else if (lastSignalSent === "SELL" && buyScore > sellScore && price > resistance
 else if (lastSignalSent === "BUY" && sellScore > buyScore) { tradeAlert = `⚠️ BUY DANGER\nDirection changing against buy, but support still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "BUY NOW"; req.query.force = "1"; }
 else if (lastSignalSent === "SELL" && buyScore > sellScore) { tradeAlert = `⚠️ SELL DANGER\nDirection changing against sell, but resistance still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "SELL NOW"; req.query.force = "1"; }
 if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
+  if (zb) { req.query.force = "1"; msg = "🔥 ZONE BREAK: " + zb.reason + "\n\n" + msg; }
   const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
   const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
   signal = signal === "NO SETUP" ? signal : signal.includes("NOW") ? (signal.startsWith("BUY") ? "BUY" : "SELL") : "WAIT"; if (typeof msg === "string") msg = msg.replace(/BUY NOW|SELL NOW|BUY WATCH|SELL WATCH/g, signal); if (signal === lastSignalSent && req.query.force !== "1") signal = "NO SETUP"; if (marketOpen && signal !== "NO SETUP" && ((now.getUTCMinutes() % 30) <= 2 || req.query.force === "1")) {
