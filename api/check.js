@@ -77,7 +77,9 @@ const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SEL
 
   if (price > ema && rsi >= 50 && rsi <= 65) signal = bull ? "BUY SETUP" : "BUY WATCH";
   if (price < ema && rsi <= 50 && rsi >= 35) signal = bear ? "SELL SETUP" : "SELL WATCH";
-
+const zb = zoneBreakSignal(candles, ema);
+console.log('Zone check:', zb);
+if (zb) signal = zb.signal + " SETUP"; // BUY SETUP / SELL SETUP
   if (signal === "BUY SETUP" || signal === "SELL SETUP") {
     const buy = signal.startsWith("BUY");
     const risk = atr * 1.2;
