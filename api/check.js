@@ -22,8 +22,8 @@ const key = process.env.TWELVEDATA_API_KEY;
   const closes = candles.map(c => c.close);
   const last = candles[candles.length - 1];
   const live = await (await fetch(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${key}`)).json();
-const price = +live.price || all[all.length - 1].close;
-
+const price = last.close;
+const livePrice = +live.price || price;
   let ema = closes.slice(0, 50).reduce((a, b) => a + b, 0) / 50;
   const k = 2 / 51;
   for (let i = 50; i < closes.length; i++) ema = closes[i] * k + ema * (1 - k);
