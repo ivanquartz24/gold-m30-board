@@ -7,7 +7,7 @@ async function sendTelegram(text) {
     body: JSON.stringify({ chat_id: chatId, text })
   });
 }
-
+let lastSignalSent = "";
 export default async function handler(req, res) {
   
 const key = process.env.TWELVEDATA_API_KEY;
