@@ -18,7 +18,9 @@ const key = process.env.TWELVEDATA_API_KEY;
   const all = data.values.reverse().map(v => ({
     time: v.datetime, open: +v.open, high: +v.high, low: +v.low, close: +v.close
   }));
-  const candles = all.slice(0, -1);
+  const periodStart = Math.floor(new Date().getUTCMinutes() / 30) * 30;
+const lastMinute = +all[all.length - 1].datetime.slice(14, 16);
+const candles = lastMinute === periodStart ? all.slice(0, -1) : all;
   const closes = candles.map(c => c.close);
   const last = candles[candles.length - 1];
   const live = await (await fetch(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${key}`)).json();
