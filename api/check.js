@@ -132,7 +132,8 @@ if (nearSupport) buyScore += 1;
 if (nearResistance) sellScore += 1;
 if (rsi > 55) buyScore += 1;
 if (rsi < 45) sellScore += 1;
-const scoreText = `Score: Buyers ${buyScore} - Sellers ${sellScore}`;
+const scoreText = `Score: Buyers ${buyScore} - Sellers ${sellScore}`;if (signal === "BUY NOW" && buyScore < sellScore + 2) { signal = "BUY WATCH"; plan = null; }
+if (signal === "SELL NOW" && sellScore < buyScore + 2) { signal = "SELL WATCH"; plan = null; }
   const f = n => n.toFixed(2);
   let msg=`QUARTZ GOLD - ${signal}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
    msg += `\n${scoreText}`; msg += `\nBuy above: ${f(triggerHigh)}\nSell below: ${f(triggerLow)}\nLevel: ${levelSignal}`; if (plan) msg += `\n\nEntry Zone: ${f(plan.entry-atr*0.25)} - ${f(plan.entry+atr*0.25)}\nStop Loss Zone: ${f(plan.sl-atr*0.2)} - ${f(plan.sl+atr*0.2)}\nTP1 Zone: ${f(plan.entry+(plan.tp-plan.entry)*0.5-atr*0.2)} - ${f(plan.entry+(plan.tp-plan.entry)*0.5+atr*0.2)}\nTP2 Zone: ${f(plan.tp-atr*0.2)} - ${f(plan.tp+atr*0.2)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
