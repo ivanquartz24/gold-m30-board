@@ -102,6 +102,22 @@ const weakSell = lowerWick > body * 0.8;
 if (plan && buy && (weakBuy || !strongBody)) { signal = "NO TRADE - WEAK BUY"; plan = null; }
 else if (plan && !buy && (weakSell || !strongBody)) { signal = "NO TRADE - WEAK SELL"; plan = null; }
 else if (plan && buy) signal = "BUY NOW";
+  const engulfBuy = last.close > last.open && prev.close < prev.open && last.close > prev.open;
+const engulfSell = last.close < last.open && prev.close > prev.open && last.close < prev.open;
+const nearSupport = price - support <= atr * 0.9;
+const nearResistance = resistance - price <= atr * 0.9;
+if (!plan && engulfBuy && nearSupport && strongBody && !weakBuy) {
+  const risk = Math.max(price - (last.low - 1), 2);
+  const tp = Math.min(resistance, price + risk * 2);
+  signal = "BUY NOW - REVERSAL";
+  plan = { entry: price, sl: last.low - 1, tp, rr: (tp - price) / risk };
+}
+else if (!plan && engulfSell && nearResistance && strongBody && !weakSell) {
+  const risk = Math.max((last.high + 1) - price, 2);
+  const tp = Math.max(support, price - risk * 2);
+  signal = "SELL NOW - REVERSAL";
+  plan = { entry: price, sl: last.high + 1, tp, rr: (price - tp) / risk };
+}
 else if (plan && !buy) signal = "SELL NOW";
 
   const f = n => n.toFixed(2);
