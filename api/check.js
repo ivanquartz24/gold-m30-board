@@ -1,4 +1,42 @@
-async function sendTelegram(text) {
+function detectZones(candles) {
+  const points = [];
+  for (let i = 2; i < candles.length - 1; i++) {
+    const c = candles[i];
+    const body = Math.abs(c.close - c.open) || 0.01;
+    const upperWick = c.high - Math.max(c.open, c.close);
+    const lowerWick = Math.min(c.open, c.close) - c.low;
+    if (upperWick > body * 1.2) points.push({ price: c.high, type: 'resistance' });
+    if (lowerWick > body * 1.2) points.push({ price: c.low, type: 'support' });
+  }
+  const tol = 3, zones = [];
+  for (const p of points) {
+    let z = zones.find(z => Math.abs(z.price - p.price) <= tol && z.type === p.type);
+    if (z) { z.touches++; z.price = (z.price + p.price) / 2; }
+    else zones.push({ price: p.price, type: p.type, touches: 1 });
+  }
+  return zones.filter(z => z.touches >= 3);
+}
+function zoneBreakSignal(candles, ema) {
+  const zones = detectZones(candles.slice(0, -1));
+  const last = candles[candles.length - 1];
+  const prev = candles[candles.length - 2];
+  const body = Math.abs(last.close - last.open);
+  const avgBody = candles.slice(-20).reduce((s,c) => s + Math.abs(c.close - c.open), 0) / 20;
+  const strongBody = body > avgBody * 1.2;
+  const upperWick = last.high - Math.max(last.open, last.close);
+  const lowerWick = Math.min(last.open, last.close) - last.low;
+  const cleanBuyClose = upperWick < body * 0.3;
+  const cleanSellClose = lowerWick < body * 0.3;
+  const bullishEngulf = last.close > prev.open && last.open <= prev.close;
+  const bearishEngulf = last.close < prev.open && last.open >= prev.close;
+  for (const z of zones) {
+    if (z.type === 'resistance' && prev.close <= z.price && last.close > z.price && strongBody && cleanBuyClose && last.close > ema && (bullishEngulf || last.close > prev.high))
+      return { signal: 'BUY', reason: `Broke resistance ${z.price.toFixed(2)} (${z.touches} rejections), strong clean close` };
+    if (z.type === 'support' && prev.close >= z.price && last.close < z.price && strongBody && cleanSellClose && last.close < ema && (bearishEngulf || last.close < prev.low))
+      return { signal: 'SELL', reason: `Broke support ${z.price.toFixed(2)} (${z.touches} rejections), strong clean close` };
+  }
+  return null;
+} async function sendTelegram(text) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
   return fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
