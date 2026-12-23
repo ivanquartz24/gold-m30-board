@@ -113,7 +113,7 @@ const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SEL
   const bear = last.close < last.open;
   let signal = "NO SETUP", plan = null;
 
-  if (price > ema && rsi >= 50 && rsi <= 65) signal = bull ? "BUY SETUP" : "BUY WATCH";
+  if (price > ema && rsi >= 50 && rsi <= 65) signal = bull ? "BUY SETUP" : "WAIT";
   if (price < ema && rsi <= 50 && rsi >= 35) signal = bear ? "SELL SETUP" : "SELL WATCH";
 const zb = zoneBreakSignal(candles, ema);
 console.log('Zone check:', zb);
@@ -123,7 +123,7 @@ if (zb) signal = zb.signal + " SETUP"; // BUY SETUP / SELL SETUP
     const risk = atr * 1.2;
     const levelDist = buy ? resistance - price : price - support;
     if (levelDist < risk * 0.8) {
-      signal = buy ? "BUY WATCH" : "SELL WATCH";
+      signal = buy ? "WAIT" : "WAIT";
     } else {
       const tpDist = Math.min(levelDist, risk * 2.5);
       plan = {
@@ -174,8 +174,8 @@ if (nearSupport) buyScore += 1;
 if (nearResistance) sellScore += 1;
 if (rsi > 55) buyScore += 1;
 if (rsi < 45) sellScore += 1;
-if (signal === "BUY NOW" && !zb && buyScore < sellScore + 2) { signal = "BUY WATCH"; plan = null; }
-if (signal === "SELL NOW" && !zb && sellScore < buyScore + 2) { signal = "SELL WATCH"; plan = null; }
+if (signal === "BUY NOW" && !zb && buyScore < sellScore + 2) { signal = "WAIT"; plan = null; }
+if (signal === "SELL NOW" && !zb && sellScore < buyScore + 2) { signal = "WAIT"; plan = null; }
   const scoreText = `Score BUY ${buyScore}/7 | SELL ${sellScore}/7`;
   const f = n => n.toFixed(2);
   let msg=`QUARTZ GOLD - ${signal}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
