@@ -204,7 +204,7 @@ if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
   const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
   const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
   
-    const tg = await sendTelegram(msg);
+    let tg;try{tg=await sendTelegram(msg);}catch(e){tg={ok:false};}
     sent = tg.ok; console.log("Telegram result", JSON.stringify(tg));
  if (sent) await saveSignal(signal);  
   return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan,debug: { prev, last, nearSupport, body, lowerWick, buyScore, sellScore }, sent, force: req.query.force, marketOpen, hr, min: now.getUTCMinutes(), candle: last.time });
