@@ -175,8 +175,8 @@ if (nearSupport) buyScore += 1;
 if (nearResistance) sellScore += 1;
 if (rsi > 55) buyScore += 1;
 if (rsi < 45) sellScore += 1;
-if (signal === "BUY NOW" && !zb && buyScore < sellScore + 2) { signal = "WAIT"; plan = null; }
-if (signal === "SELL NOW" && !zb && sellScore < buyScore + 2) { signal = "WAIT"; plan = null; }
+if (signal === "BUY BIAS" && !zb && buyScore < sellScore + 2) { signal = "WAIT"; plan = null; }
+if (signal === "SELL BIAS" && !zb && sellScore < buyScore + 2) { signal = "WAIT"; plan = null; }
   const scoreText = `Score BUY ${buyScore}/7 | SELL ${sellScore}/7`;
   const f = n => n.toFixed(2);
   const zonesAll=detectZones(candles);const accA=zonesAll.filter(z=>z.price>price).sort((a,b)=>a.price-b.price)[0];const accB=zonesAll.filter(z=>z.price<price).sort((a,b)=>b.price-a.price)[0];
