@@ -144,7 +144,7 @@ const weakSell = lowerWick > body * 0.8;
   const buy = signal.startsWith("BUY");
 if (plan && buy && (weakBuy || !strongBody)) { signal = "NO TRADE - WEAK BUY"; plan = null; }
 else if (plan && !buy && (weakSell || !strongBody)) { signal = "NO TRADE - WEAK SELL"; plan = null; }
-else if (plan && buy) signal = "BUY NOW";
+else if (plan && buy) signal = "BUY BIAS";
   const prev = candles[candles.length - 2]; const engulfBuy = last.close > last.open && prev.close < prev.open && last.close > prev.open;
 const engulfSell = last.close < last.open && prev.close > prev.open && last.close < prev.open;
 const nearSupport = price - support <= atr * 0.9;
