@@ -196,7 +196,7 @@ if (signal === "SELL BIAS" && !zb && sellScore < buyScore + 2) { signal = "WAIT"
   msg+=`\nAccumulation above: ${accA?f(accA.price)+' ('+accA.touches+' touches)':'none'}\nAccumulation below: ${accB?f(accB.price)+' ('+accB.touches+' touches)':'none'}`;
   if((accA&&accA.touches>=10)||(accB&&accB.touches>=10)) msg+=`\n⚠️ STRONG ACCUMULATION - break coming, watch closely`;
   const prevC=candles[candles.length-2];const brUp=zonesAll.find(z=>z.touches>=8&&prevC.close<z.price&&last.close>z.price);const brDn=zonesAll.find(z=>z.touches>=8&&prevC.close>z.price&&last.close<z.price);if(brUp&&!isRej)msg+=`\n🚀 BREAKOUT UP through ${f(brUp.price)} (${brUp.touches} touches)`;if(brDn&&!isRej)msg+=`\n🔻 BREAKOUT DOWN through ${f(brDn.price)} (${brDn.touches} touches)`;
-  if((brUp||brDn)&&!isRej)triggers.push("⏳ Waiting retest, no entry yet");
+  if((brUp||brDn)&&!isRej)msg+=`\n⏳ Waiting retest, no entry yet`;
   if(signal==="BUY BIAS"&&zonesAll.some(z=>z.type==="resistance"&&prevC.close>z.price&&last.low<=z.price+atr*0.5&&last.close>z.price)){signal="BUY NOW - RETEST CONFIRMED";msg=msg.replace("BUY BIAS",signal);}
 if(signal==="SELL BIAS"&&zonesAll.some(z=>z.type==="support"&&prevC.close<z.price&&last.high>=z.price-atr*0.5&&last.close<z.price)){signal="SELL NOW - RETEST CONFIRMED";msg=msg.replace("SELL BIAS",signal);}
   const missed=zonesAll.find(z=>{if(z.touches<8||Math.abs(price-z.price)<15)return false;for(let i=candles.length-1;i>Math.max(0,candles.length-13);i--){let a=candles[i-1],b=candles[i];if((a.close<z.price&&b.close>z.price)||(a.close>z.price&&b.close<z.price)){return !candles.slice(i+1).some(c=>c.low<=z.price&&c.high>=z.price)}}return false});if(missed&&!isRej)msg+=`\n🏃 MISSED ${f(missed.price)}, DO NOT CHASE`;
