@@ -154,6 +154,8 @@ const zSup=zAll2.filter(z=>z.type==="support"&&z.price<=price+atr*0.3).sort((a,b
 const supNear=zSup?zSup.price:support;
 const rejectSell=upperWick>body*1.2&&upperWick>=atr*0.35&&last.high>=resNear&&last.close<resNear;
 const rejectBuy=lowerWick>body*1.2&&lowerWick>=atr*0.35&&last.low<=supNear&&last.close>supNear;
+  if(resNear<resistance)triggerHigh=resNear;
+if(supNear>support)triggerLow=supNear;
 const nearSupport = price - supNear <= atr * 0.9;
 const nearResistance = resNear - price <= atr * 0.9;
 if ((!plan || !buy) && nearSupport && last.close > last.open && last.close > prev.open) { signal = "BUY NOW - REVERSAL"; plan = { side: "BUY", entry: price, sl: last.low - 1, tp: price + Math.max(price - (last.low - 1), atr * 0.9) * 2, rr: 2 };; } if (!plan && nearSupport && prev.close > prev.open && (Math.min(prev.open, prev.close) - prev.low) > Math.abs(prev.close - prev.open) * 2 && last.close >= prev.close && rsi < 45) { signal = "BUY NOW - REVERSAL"; const risk = Math.max(price - (prev.low - 1), atr * 0.9); const tp = price + risk * 2; plan = { side: "BUY", entry: price, sl: prev.low - 1, tp, rr: (tp - price) / risk }; } if (!plan && nearSupport && last.close > last.open && lowerWick > body * 2 && rsi < 45) { signal = "BUY NOW - REVERSAL"; const risk = Math.max(price - last.low, atr * 0.9); const tp = price + risk * 2; plan = { side: "BUY", entry: price, sl: price - risk, tp, rr: (tp - price) / risk }; } if (!plan && engulfBuy && nearSupport && strongBody && !weakBuy) {
