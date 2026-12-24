@@ -52,7 +52,7 @@ export default async function handler(req, res) {
   
 const key = process.env.TWELVEDATA_API_KEY;lastSignalSent = await loadSignal();
 
-  const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=200&apikey=${key}`;
+  const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=2000&apikey=${key}`;
   const data = await (await fetch(url)).json();
   if (!data.values || data.values.length < 60) return res.json({ error: data.message || "No data", sent: false });
   const all = data.values.reverse().map(v => ({
