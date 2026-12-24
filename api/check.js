@@ -54,7 +54,7 @@ export default async function handler(req, res) {
 const key = process.env.TWELVEDATA_API_KEY;lastSignalSent = await loadSignal();
 
   const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=2000&apikey=${key}`;
-  const data = await (await fetch(url)).json();
+  let data;try{data=await(await fetchRetry(url)).json();}catch(e){await sendTelegram("⚠️ QUARTZ DATA FAILED after 3 retries: "+e.message+" No signal, do not trade blind.");return res.status(200).json({sent:true});}
   if (!data.values || data.values.length < 60) return res.json({ error: data.message || "No data", sent: false });
   const all = data.values.reverse().map(v => ({
     time: v.datetime, open: +v.open, high: +v.high, low: +v.low, close: +v.close
