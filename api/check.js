@@ -64,7 +64,7 @@ const lastMinute = +all[all.length - 1].time.slice(14, 16);
 const candles = lastMinute === periodStart ? all.slice(0, -1) : all;
   const closes = candles.map(c => c.close);
   const last = candles[candles.length - 1];
-  const live = await (await fetch(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${key}`)).json();
+  let live={};try{live=await(await fetchRetry(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${key}`)).json();}catch(e){}
 const price = last.close;
 const livePrice = +live.price || price;
   let ema = closes.slice(0, 50).reduce((a, b) => a + b, 0) / 50;
