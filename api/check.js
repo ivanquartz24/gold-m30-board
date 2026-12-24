@@ -178,6 +178,7 @@ if (signal === "BUY NOW" && !zb && buyScore < sellScore + 2) { signal = "WAIT"; 
 if (signal === "SELL NOW" && !zb && sellScore < buyScore + 2) { signal = "WAIT"; plan = null; }
   const scoreText = `Score BUY ${buyScore}/7 | SELL ${sellScore}/7`;
   const f = n => n.toFixed(2);
+  const zonesAll=detectZones(candles);const accA=zonesAll.filter(z=>z.price>price).sort((a,b)=>a.price-b.price)[0];const accB=zonesAll.filter(z=>z.price<price).sort((a,b)=>b.price-a.price)[0];
   let msg=`QUARTZ GOLD - ${signal}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
    msg += `\n${scoreText}`; if(!plan) msg += `\nBuy only if m30 closes above: ${f(triggerHigh)}\nSell only if m30 closes below: ${f(triggerLow)}\nLevel: ${levelSignal}`; if (plan) msg += `\n\nEntry Zone: ${f(plan.entry-atr*0.25)} - ${f(plan.entry+atr*0.25)}\nStop Loss Zone: ${f(plan.sl-atr*0.2)} - ${f(plan.sl+atr*0.2)}\nTP1 Zone: ${f(plan.entry+(plan.tp-plan.entry)*0.5-atr*0.2)} - ${f(plan.entry+(plan.tp-plan.entry)*0.5+atr*0.2)}\nTP2 Zone: ${f(plan.tp-atr*0.2)} - ${f(plan.tp+atr*0.2)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
   
