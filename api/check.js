@@ -1,3 +1,4 @@
+async function fetchRetry(url,opt={},tries=3){let e;for(let i=0;i<tries;i++){try{const c=new AbortController();const t=setTimeout(()=>c.abort(),8000);const r=await fetch(url,{...opt,signal:c.signal});clearTimeout(t);if(r.ok||i===tries-1)return r;e=new Error("HTTP "+r.status);}catch(err){e=err;}await new Promise(r=>setTimeout(r,1000*(i+1)));}throw e;}
 function detectZones(candles) {
   const points = [];
   for (let i = 2; i < candles.length - 1; i++) {
