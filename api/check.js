@@ -100,8 +100,8 @@ const livePrice = +live.price || price;
     if (c.high > recent[i-1].high && c.high > recent[i-2].high && c.high > recent[i+1].high && c.high > recent[i+2].high) highs.push(c.high);
     if (c.low < recent[i-1].low && c.low < recent[i-2].low && c.low < recent[i+1].low && c.low < recent[i+2].low) lows.push(c.low);
   }
-  const above = highs.filter(h => h > price + atr * 0.2);
-  const below = lows.filter(l => l < price - atr * 0.2);
+  const above = highs.filter(h => h > price + atr * 0.02);
+  const below = lows.filter(l => l < price - atr * 0.02);
   if (above.length) resistance = Math.min(...above);
   if (below.length) support = Math.max(...below);
   const triggerHigh = resistance;
