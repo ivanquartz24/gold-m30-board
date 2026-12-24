@@ -147,6 +147,13 @@ else if (plan && !buy && (weakSell || !strongBody)) { signal = "NO TRADE - WEAK 
 else if (plan && buy) signal = "BUY BIAS";
   const prev = candles[candles.length - 2]; const engulfBuy = last.close > last.open && prev.close < prev.open && last.close > prev.open;
 const engulfSell = last.close < last.open && prev.close > prev.open && last.close < prev.open;
+  const zAll2=detectZones(candles);
+const zRes=zAll2.filter(z=>z.type==="resistance"&&z.price>=price-atr*0.3).sort((a,b)=>a.price-b.price)[0];
+const resNear=zRes?zRes.price:resistance;
+const zSup=zAll2.filter(z=>z.type==="support"&&z.price<=price+atr*0.3).sort((a,b)=>b.price-a.price)[0];
+const supNear=zSup?zSup.price:support;
+const rejectSell=upperWick>body*1.2&&upperWick>=atr*0.35&&last.high>=resNear&&last.close<resNear;
+const rejectBuy=lowerWick>body*1.2&&lowerWick>=atr*0.35&&last.low<=supNear&&last.close>supNear;
 const nearSupport = price - support <= atr * 0.9;
 const nearResistance = resistance - price <= atr * 0.9;
 if ((!plan || !buy) && nearSupport && last.close > last.open && last.close > prev.open) { signal = "BUY NOW - REVERSAL"; plan = { side: "BUY", entry: price, sl: last.low - 1, tp: price + Math.max(price - (last.low - 1), atr * 0.9) * 2, rr: 2 };; } if (!plan && nearSupport && prev.close > prev.open && (Math.min(prev.open, prev.close) - prev.low) > Math.abs(prev.close - prev.open) * 2 && last.close >= prev.close && rsi < 45) { signal = "BUY NOW - REVERSAL"; const risk = Math.max(price - (prev.low - 1), atr * 0.9); const tp = price + risk * 2; plan = { side: "BUY", entry: price, sl: prev.low - 1, tp, rr: (tp - price) / risk }; } if (!plan && nearSupport && last.close > last.open && lowerWick > body * 2 && rsi < 45) { signal = "BUY NOW - REVERSAL"; const risk = Math.max(price - last.low, atr * 0.9); const tp = price + risk * 2; plan = { side: "BUY", entry: price, sl: price - risk, tp, rr: (tp - price) / risk }; } if (!plan && engulfBuy && nearSupport && strongBody && !weakBuy) {
