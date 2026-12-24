@@ -161,7 +161,7 @@ else if (!plan && engulfSell && nearResistance && strongBody && !weakSell) {
   signal = "SELL NOW - REVERSAL";
   plan = { entry: price, sl: last.high + 1, tp, rr: (price - tp) / risk };
 }
-else if (plan && !buy) signal = "SELL NOW";
+else if (plan && !buy) signal = "SELL BIAS";
 let buyScore = 0, sellScore = 0;
 const scoreBody = Math.abs(last.close - last.open);
 const scoreUpper = last.high - Math.max(last.open, last.close);
