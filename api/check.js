@@ -173,6 +173,7 @@ else if (!plan && engulfSell && nearResistance && strongBody && !weakSell) {
 else if (plan && !buy) signal = "SELL BIAS";
   if(rejectSell&&nearResistance){signal="SELL NOW - REJECTION";const risk=Math.max((last.high+1)-price,2);const tp=Math.max(support,price-risk*2);plan={side:"SELL",entry:price,sl:last.high+1,tp,rr:(price-tp)/risk};}
 if(rejectBuy&&nearSupport){signal="BUY NOW - REJECTION";const risk=Math.max(price-(last.low-1),2);const tp=Math.min(resistance,price+risk*2);plan={side:"BUY",entry:price,sl:last.low-1,tp,rr:(tp-price)/risk};}
+  const isRej=signal.includes("REJECTION");
 let buyScore = 0, sellScore = 0;
 const scoreBody = Math.abs(last.close - last.open);
 const scoreUpper = last.high - Math.max(last.open, last.close);
