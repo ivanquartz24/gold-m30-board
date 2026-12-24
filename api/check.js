@@ -192,7 +192,7 @@ if (signal === "SELL BIAS" && !zb && sellScore < buyScore + 2) { signal = "WAIT"
   const scoreText = `Score BUY ${buyScore}/7 | SELL ${sellScore}/7`;
   const f = n => n.toFixed(2);
   const zonesAll=detectZones(candles);const accA=zonesAll.filter(z=>z.price>price).sort((a,b)=>a.price-b.price)[0];const accB=zonesAll.filter(z=>z.price<price).sort((a,b)=>b.price-a.price)[0];
-  let msg=`QUARTZ GOLD - ${signal}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
+  let msg=`QUARTZ GOLD - ${signal.replace("NOW","BIAS")}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
   msg+=`\nAccumulation above: ${accA?f(accA.price)+' ('+accA.touches+' touches)':'none'}\nAccumulation below: ${accB?f(accB.price)+' ('+accB.touches+' touches)':'none'}`;
   if((accA&&accA.touches>=10)||(accB&&accB.touches>=10)) msg+=`\n⚠️ STRONG ACCUMULATION - break coming, watch closely`;
   const prevC=candles[candles.length-2];const brUp=zonesAll.find(z=>z.touches>=8&&prevC.close<z.price&&last.close>z.price);const brDn=zonesAll.find(z=>z.touches>=8&&prevC.close>z.price&&last.close<z.price);if(brUp&&!isRej)msg+=`\n🚀 BREAKOUT UP through ${f(brUp.price)} (${brUp.touches} touches)`;if(brDn&&!isRej)msg+=`\n🔻 BREAKOUT DOWN through ${f(brDn.price)} (${brDn.touches} touches)`;
