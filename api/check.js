@@ -1,15 +1,225 @@
-const {getJSON,setJSON}=require('./redis');
-const ZONES=[{name:'NY Killzone',start:12,end:15,dir:'LONG'},{name:'London Killzone',start:7,end:10,dir:'SHORT'},{name:'NY PM Killzone',start:18,end:20,dir:'LONG'}];
-async function fetchRetry(u){for(let i=0;i<3;i++){try{let r=await fetch(u);if(r.ok)return await r.json();}catch(e){}await new Promise(r=>setTimeout(r,800));}return null;}
-async function getKlines(s,tf,l=500){let d=await fetchRetry(`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=${l}`);if(!d)return[];return d.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));}
-function ema(a,p){let k=2/(p+1),e=a[0];return a.map(v=>e=v*k+e*(1-k));}
-function atr(c,p=14){let tr=c.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-c[i-1].c),Math.abs(x.l-c[i-1].c)):x.h-x.l);return ema(tr,p);}
-function rsi(c,p=14){let g=[],l=[];for(let i=1;i<c.length;i++){let d=c[i].c-c[i-1].c;g.push(Math.max(d,0));l.push(Math.max(-d,0));}let ag=ema(g,p),al=ema(l,p);return ag.map((v,i)=>al[i]?100-100/(1+v/al[i]):100);}
-function adx(c,p=14){let tr=[],pdm=[],mdm=[];for(let i=1;i<c.length;i++){tr.push(Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)));let up=c[i].h-c[i-1].h,dn=c[i-1].l-c[i].l;pdm.push(up>dn&&up>0?up:0);mdm.push(dn>up&&dn>0?dn:0);}let atrs=ema(tr,p),pdi=ema(pdm,p).map((v,i)=>atrs[i]?100*v/atrs[i]:0),mdi=ema(mdm,p).map((v,i)=>atrs[i]?100*v/atrs[i]:0),dx=pdi.map((v,i)=>(v+mdi[i])?100*Math.abs(v-mdi[i])/(v+mdi[i]):0);return{adx:ema(dx,p),pdi,mdi};}
-function detectZones(c){let zones=[];for(let i=2;i<c.length-2;i++){let a=c[i-2],b=c[i-1],d=c[i],e=c[i+1],f=c[i+2];if(d.h>b.h&&d.h>a.h&&d.h>e.h&&d.h>f.h)zones.push({type:'supply',top:d.h,bottom:Math.max(b.h,e.h),i});if(d.l<b.l&&d.l<a.l&&d.l<e.l&&d.l<f.l)zones.push({type:'demand',top:Math.min(b.l,e.l),bottom:d.l,i});}return zones.slice(-20);}
-function detectFVG(c){let out=[];for(let i=2;i<c.length;i++){if(c[i].l>c[i-2].h)out.push({type:'bull',top:c[i].l,bottom:c[i-2].h,i});if(c[i].h<c[i-2].l)out.push({type:'bear',top:c[i-2].l,bottom:c[i].h,i});}return out.slice(-10);}
-function detectSweep(c){let n=c.length,last=c[n-1],prev=c.slice(-22,-1),hi=Math.max(...prev.map(x=>x.h)),lo=Math.min(...prev.map(x=>x.l));if(last.h>hi&&last.c<hi)return{type:'bearSweep'};if(last.l<lo&&last.c>lo)return{type:'bullSweep'};return null;}
-function detectBOS(c){let n=c.length,prev=c.slice(-22,-2),hi=Math.max(...prev.map(x=>x.h)),lo=Math.min(...prev.map(x=>x.l)),last=c[n-1];if(last.c>hi)return'bullBOS';if(last.c<lo)return'bearBOS';return null;}
-function vwap(c){let pv=0,v=0;return c.map(x=>{let tp=(x.h+x.l+x.c)/3;pv+=tp*x.v;v+=x.v;return v?pv/v:x.c;});}
-async function sendTelegram(text){let token=process.env.TELEGRAM_TOKEN,chat=process.env.TELEGRAM_CHAT_ID;if(!token||!chat)return;await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML'})});}
-async function analyze(sym){let c15=await getKlines(sym,'15m',500),c1h=await getKlines(sym,'1h',300),c4h=await getKlines(sym,'4h',200);if(c15.length<100)return null;let closes=c15.map(x=>x.c),e9=ema(closes,9),e21=ema(closes,21),e50=ema(closes,50),e200=ema(closes,200),r=rsi(c15),a=atr(c15),ad=adx(c15),vw=vwap(c15),n=c15.length-1,price=closes[n],zones=detectZones(c15),fvg=detectFVG(c15),sweep=detectSweep(c15),bos=detectBOS(c15);let trend4h=c4h.length&&c4h[c4h.length-1].c>c4h[c4h.length-1].o?'bull':'bear',trend1h=c1h.length&&c1h[c1h.length-1].c>c1h[c1h.length-1].o?'bull':'bear';let scoreL=0,scoreS=0,reasonsL=[],reasonsS=[];if(e9[n]>e21[n]&&e21[n]>e50[n]){scoreL+=2;reasonsL.push('EMA bullish stack');}if(e9[n]<e21[n]&&e21[n]<e50[n]){scoreS+=2;reasonsS.push('EMA bearish stack');}if(price>e200[n]){scoreL+=1;reasonsL.push('Above EMA200');}else{scoreS+=1;reasonsS.push('Below EMA200');}if(price>vw[n]){scoreL+=1;reasonsL.push('Above VWAP');}else{scoreS+=1;reasonsS.push('Below VWAP');}if(r[n-1]>50&&r[n-1]<70){scoreL+=1;reasonsL.push('RSI bullish '+r[n-1].toFixed(1));}if(r[n-1]<50&&r[n-1]>30){scoreS+=1;reasonsS.push('RSI bearish '+r[n-1].toFixed(1));}if(ad.adx[ad.adx.length-1]>20){if(ad.pdi[ad.pdi.length-1]>ad.mdi[ad.mdi.length-1]){scoreL+=1;reasonsL.push('ADX bullish');}else{scoreS+=1;reasonsS.push('ADX bearish');}}if(trend4h==='bull'&&trend1h==='bull'){scoreL+=2;reasonsL.push('4H+1H bullish');}if(trend4h==='bear'&&trend1h==='bear'){scoreS+=2;reasonsS.push('4H+1H bearish');}if(bos==='bull
+async function fetchRetry(url,opt={},tries=3){let e;for(let i=0;i<tries;i++){try{const c=new AbortController();const t=setTimeout(()=>c.abort(),8000);const r=await fetch(url,{...opt,signal:c.signal});clearTimeout(t);if(r.ok||i===tries-1)return r;e=new Error("HTTP "+r.status);}catch(err){e=err;}await new Promise(r=>setTimeout(r,1000*(i+1)));}throw e;}
+function detectZones(candles) {
+  const points = [];
+  for (let i = 2; i < candles.length - 1; i++) {
+    const c = candles[i];
+    const body = Math.abs(c.close - c.open) || 0.01;
+    const upperWick = c.high - Math.max(c.open, c.close);
+    const lowerWick = Math.min(c.open, c.close) - c.low;
+    if (upperWick > body * 1.2) points.push({ price: c.high, type: 'resistance' });
+    if (lowerWick > body * 1.2) points.push({ price: c.low, type: 'support' });
+  }
+  const tol = 3, zones = [];
+  for (const p of points) {
+    let z = zones.find(z => Math.abs(z.price - p.price) <= tol && z.type === p.type);
+    if (z) { z.touches++; z.price = (z.price + p.price) / 2; }
+    else zones.push({ price: p.price, type: p.type, touches: 1 });
+  }
+  return zones.filter(z => z.touches >= 3);
+}
+function zoneBreakSignal(candles, ema) {
+  const zones = detectZones(candles.slice(0, -1));
+  const last = candles[candles.length - 1];
+  const prev = candles[candles.length - 2];
+  const body = Math.abs(last.close - last.open);
+  const avgBody = candles.slice(-20).reduce((s,c) => s + Math.abs(c.close - c.open), 0) / 20;
+  const strongBody = body > avgBody * 1.2;
+  const upperWick = last.high - Math.max(last.open, last.close);
+  const lowerWick = Math.min(last.open, last.close) - last.low;
+  const cleanBuyClose = upperWick < body * 0.3;
+  const cleanSellClose = lowerWick < body * 0.3;
+  const bullishEngulf = last.close > prev.open && last.open <= prev.close;
+  const bearishEngulf = last.close < prev.open && last.open >= prev.close;
+  for (const z of zones) {
+    if (z.type === 'resistance' && prev.close <= z.price && last.close > z.price && strongBody && cleanBuyClose && last.close > ema && (bullishEngulf || last.close > prev.high))
+      return { signal: 'BUY', reason: `Broke resistance ${z.price.toFixed(2)} (${z.touches} rejections), strong clean close` };
+    if (z.type === 'support' && prev.close >= z.price && last.close < z.price && strongBody && cleanSellClose && last.close < ema && (bearishEngulf || last.close < prev.low))
+      return { signal: 'SELL', reason: `Broke support ${z.price.toFixed(2)} (${z.touches} rejections), strong clean close` };
+  }
+  return null;
+} async function sendTelegram(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  return fetchRetry(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text })
+  });
+}
+let lastSignalSent = "";
+async function loadSignal(){try{const r=await fetch(process.env.KV_REST_API_URL+"/get/lastSignalSent",{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});const d=await r.json();return d.result||lastSignalSent;}catch(e){return lastSignalSent;}}
+async function saveSignal(v){lastSignalSent=v;try{await fetch(process.env.KV_REST_API_URL+"/set/lastSignalSent/"+encodeURIComponent(v),{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});}catch(e){}}
+export default async function handler(req, res) {
+  
+const key = process.env.TWELVEDATA_API_KEY;lastSignalSent = await loadSignal();
+
+  const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=2000&apikey=${key}`;
+  let data;try{data=await(await fetchRetry(url)).json();}catch(e){await sendTelegram("⚠️ QUARTZ DATA FAILED after 3 retries: "+e.message+" No signal, do not trade blind.");return res.status(200).json({sent:true});}
+  if(!data.values||data.values.length<60){await sendTelegram("⚠️ QUARTZ NO DATA: "+(data.message||"No data")+" No signal this candle.");return res.status(200).json({sent:true});}
+  const all = data.values.reverse().map(v => ({
+    time: v.datetime, open: +v.open, high: +v.high, low: +v.low, close: +v.close
+  }));
+  const periodStart = Math.floor(new Date().getUTCMinutes() / 30) * 30;
+const lastMinute = +all[all.length - 1].time.slice(14, 16);
+const candles = lastMinute === periodStart ? all.slice(0, -1) : all;
+  const closes = candles.map(c => c.close);
+  const last = candles[candles.length - 1];
+  let live={};try{live=await(await fetchRetry(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${key}`)).json();}catch(e){}
+const price = last.close;
+const livePrice = +live.price || price;
+  let ema = closes.slice(0, 50).reduce((a, b) => a + b, 0) / 50;
+  const k = 2 / 51;
+  for (let i = 50; i < closes.length; i++) ema = closes[i] * k + ema * (1 - k);
+
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= 14; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) gain += d; else loss -= d;
+  }
+  gain /= 14; loss /= 14;
+  for (let i = 15; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    gain = (gain * 13 + Math.max(d, 0)) / 14;
+    loss = (loss * 13 + Math.max(-d, 0)) / 14;
+  }
+  const rsi = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+
+  let atr = 0;
+  for (let i = candles.length - 14; i < candles.length; i++) {
+    const c = candles[i], p = candles[i - 1];
+    atr += Math.max(c.high - c.low, Math.abs(c.high - p.close), Math.abs(c.low - p.close));
+  }
+  atr /= 14;
+
+  const recent = candles.slice(-48);
+  let resistance = Math.max(...recent.map(c => c.high));
+  let support = Math.min(...recent.map(c => c.low));
+  const highs = [], lows = [];
+  for (let i = 2; i < recent.length - 2; i++) {
+    const c = recent[i];
+    if (c.high > recent[i-1].high && c.high > recent[i-2].high && c.high > recent[i+1].high && c.high > recent[i+2].high) highs.push(c.high);
+    if (c.low < recent[i-1].low && c.low < recent[i-2].low && c.low < recent[i+1].low && c.low < recent[i+2].low) lows.push(c.low);
+  }
+  const above = highs.filter(h => h > price + atr * 0.02);
+  const below = lows.filter(l => l < price - atr * 0.02);
+  if (above.length) resistance = Math.min(...above);
+  if (below.length) support = Math.max(...below);
+  let triggerHigh = resistance;
+let triggerLow = support;
+const majorHigh = Math.max(...recent.map(c => c.high));
+const majorLow = Math.min(...recent.map(c => c.low));
+const levelSignal = price>triggerHigh ? 'BUY BREAKOUT' : price<triggerLow ? 'SELL BREAKOUT' : 'WAIT BETWEEN LEVELS';
+
+  const bull = last.close > last.open;
+  const bear = last.close < last.open;
+  let signal = "NO SETUP", plan = null;
+
+  if (price > ema && rsi >= 50 && rsi <= 65) signal = bull ? "BUY SETUP" : "WAIT";
+  if (price < ema && rsi <= 50 && rsi >= 35) signal = bear ? "SELL SETUP" : "WAIT";
+const zb = zoneBreakSignal(candles, ema);
+console.log('Zone check:', zb);
+if (zb) signal = zb.signal + " SETUP"; // BUY SETUP / SELL SETUP
+  if (signal === "BUY SETUP" || signal === "SELL SETUP") {
+    const buy = signal.startsWith("BUY");
+    const risk = atr * 1.2;
+    const levelDist = buy ? resistance - price : price - support;
+    if (levelDist < risk * 0.8) {
+      signal = buy ? "WAIT" : "WAIT";
+    } else {
+      const tpDist = Math.min(levelDist, risk * 2.5);
+      plan = {
+        entry: price,
+        sl: buy ? price - risk : price + risk,
+        tp: buy ? price + tpDist : price - tpDist,
+        
+        rr: tpDist / risk
+      };
+    }
+  }const body = Math.abs(last.close - last.open);
+const upperWick = last.high - Math.max(last.open, last.close);
+const lowerWick = Math.min(last.open, last.close) - last.low;
+const strongBody = body >= atr * 0.35;
+const weakBuy = upperWick > body * 0.8;
+const weakSell = lowerWick > body * 0.8;
+  const buy = signal.startsWith("BUY");
+if (plan && buy && (weakBuy || !strongBody)) { signal = "NO TRADE - WEAK BUY"; plan = null; }
+else if (plan && !buy && (weakSell || !strongBody)) { signal = "NO TRADE - WEAK SELL"; plan = null; }
+else if (plan && buy) signal = "BUY BIAS";
+  const prev = candles[candles.length - 2]; const engulfBuy = last.close > last.open && prev.close < prev.open && last.close > prev.open;
+const engulfSell = last.close < last.open && prev.close > prev.open && last.close < prev.open;
+  const zAll2=detectZones(candles);
+const zRes=zAll2.filter(z=>z.type==="resistance"&&z.price>=price-atr*0.3).sort((a,b)=>a.price-b.price)[0];
+const resNear=zRes?zRes.price:resistance;
+const zSup=zAll2.filter(z=>z.type==="support"&&z.price<=price+atr*0.3).sort((a,b)=>b.price-a.price)[0];
+const supNear=zSup?zSup.price:support;
+const rejectSell=upperWick>body*1.2&&upperWick>=atr*0.35&&last.high>=resNear&&last.close<resNear;
+const rejectBuy=lowerWick>body*1.2&&lowerWick>=atr*0.35&&last.low<=supNear&&last.close>supNear;
+  if(resNear<resistance)triggerHigh=resNear;
+if(supNear>support)triggerLow=supNear;
+const nearSupport = price - supNear <= atr * 0.9;
+const nearResistance = resNear - price <= atr * 0.9;
+if ((!plan || !buy) && nearSupport && last.close > last.open && last.close > prev.open) { signal = "BUY NOW - REVERSAL"; plan = { side: "BUY", entry: price, sl: last.low - 1, tp: price + Math.max(price - (last.low - 1), atr * 0.9) * 2, rr: 2 };; } if (!plan && nearSupport && prev.close > prev.open && (Math.min(prev.open, prev.close) - prev.low) > Math.abs(prev.close - prev.open) * 2 && last.close >= prev.close && rsi < 45) { signal = "BUY NOW - REVERSAL"; const risk = Math.max(price - (prev.low - 1), atr * 0.9); const tp = price + risk * 2; plan = { side: "BUY", entry: price, sl: prev.low - 1, tp, rr: (tp - price) / risk }; } if (!plan && nearSupport && last.close > last.open && lowerWick > body * 2 && rsi < 45) { signal = "BUY NOW - REVERSAL"; const risk = Math.max(price - last.low, atr * 0.9); const tp = price + risk * 2; plan = { side: "BUY", entry: price, sl: price - risk, tp, rr: (tp - price) / risk }; } if (!plan && engulfBuy && nearSupport && strongBody && !weakBuy) {
+  const risk = Math.max(price - (last.low - 1), 2);
+  const tp = Math.min(resistance, price + risk * 2);
+  signal = "BUY NOW - REVERSAL";
+  plan = { entry: price, sl: last.low - 1, tp, rr: (tp - price) / risk };
+}
+else if (!plan && engulfSell && nearResistance && strongBody && !weakSell) {
+  const risk = Math.max((last.high + 1) - price, 2);
+  const tp = Math.max(support, price - risk * 2);
+  signal = "SELL NOW - REVERSAL";
+  plan = { entry: price, sl: last.high + 1, tp, rr: (price - tp) / risk };
+}
+else if (plan && !buy) signal = "SELL BIAS";
+  if(rejectSell&&nearResistance){signal="SELL NOW - REJECTION";const risk=Math.max((last.high+1)-price,2);const tp=Math.max(support,price-risk*2);plan={side:"SELL",entry:price,sl:last.high+1,tp,rr:(price-tp)/risk};}
+if(rejectBuy&&nearSupport){signal="BUY NOW - REJECTION";const risk=Math.max(price-(last.low-1),2);const tp=Math.min(resistance,price+risk*2);plan={side:"BUY",entry:price,sl:last.low-1,tp,rr:(tp-price)/risk};}
+  const isRej=signal.includes("REJECTION");
+let buyScore = 0, sellScore = 0;
+const scoreBody = Math.abs(last.close - last.open);
+const scoreUpper = last.high - Math.max(last.open, last.close);
+const scoreLower = Math.min(last.open, last.close) - last.low;
+if (price > ema) buyScore += 2; else sellScore += 2;
+if (last.close > last.open) buyScore += strongBody ? 2 : 1;
+else sellScore += strongBody ? 2 : 1;
+if (scoreLower > scoreBody) buyScore += 1;
+if (scoreUpper > scoreBody) sellScore += 1;
+if (nearSupport) buyScore += 1;
+if (nearResistance) sellScore += 1;
+if (rsi > 55) buyScore += 1;
+if (rsi < 45) sellScore += 1;
+if (signal === "BUY BIAS" && !zb && buyScore < sellScore + 2) { signal = "WAIT"; plan = null; }
+if (signal === "SELL BIAS" && !zb && sellScore < buyScore + 2) { signal = "WAIT"; plan = null; }
+  const scoreText = `Score BUY ${buyScore}/7 | SELL ${sellScore}/7`;
+  const f = n => n.toFixed(2);
+  const zonesAll=detectZones(candles);const accA=zonesAll.filter(z=>z.price>price).sort((a,b)=>a.price-b.price)[0];const accB=zonesAll.filter(z=>z.price<price).sort((a,b)=>b.price-a.price)[0];
+  let msg=`QUARTZ GOLD - ${signal.replace("NOW","BIAS")}\nPrice:${f(livePrice)}\nClose: ${f(price)} (${last.time}) | RSI ${rsi.toFixed(1)} | EMA50 ${f(ema)}\n`;
+  msg+=`\nAccumulation above: ${accA?f(accA.price)+' ('+accA.touches+' touches)':'none'}\nAccumulation below: ${accB?f(accB.price)+' ('+accB.touches+' touches)':'none'}`;
+  if((accA&&accA.touches>=10)||(accB&&accB.touches>=10)) msg+=`\n⚠️ STRONG ACCUMULATION - break coming, watch closely`;
+  const prevC=candles[candles.length-2];const brUp=zonesAll.find(z=>z.touches>=8&&prevC.close<z.price&&last.close>z.price);const brDn=zonesAll.find(z=>z.touches>=8&&prevC.close>z.price&&last.close<z.price);if(brUp&&!isRej)msg+=`\n🚀 BREAKOUT UP through ${f(brUp.price)} (${brUp.touches} touches)`;if(brDn&&!isRej)msg+=`\n🔻 BREAKOUT DOWN through ${f(brDn.price)} (${brDn.touches} touches)`;
+  if((brUp||brDn)&&!isRej)msg+=`\n⏳ Waiting retest, no entry yet`;
+  if(signal==="BUY BIAS"&&zonesAll.some(z=>z.type==="resistance"&&prevC.close>z.price&&last.low<=z.price+atr*0.5&&last.close>z.price)){signal="BUY NOW - RETEST CONFIRMED";msg=msg.replace("BUY BIAS",signal);}
+if(signal==="SELL BIAS"&&zonesAll.some(z=>z.type==="support"&&prevC.close<z.price&&last.high>=z.price-atr*0.5&&last.close<z.price)){signal="SELL NOW - RETEST CONFIRMED";msg=msg.replace("SELL BIAS",signal);}
+  const missed=zonesAll.find(z=>{if(z.touches<8||Math.abs(price-z.price)<15)return false;for(let i=candles.length-1;i>Math.max(0,candles.length-13);i--){let a=candles[i-1],b=candles[i];if((a.close<z.price&&b.close>z.price)||(a.close>z.price&&b.close<z.price)){return !candles.slice(i+1).some(c=>c.low<=z.price&&c.high>=z.price)}}return false});if(missed&&!isRej)msg+=`\n🏃 MISSED ${f(missed.price)}, DO NOT CHASE`;
+  const c3=candles[candles.length-3];const momUp=zonesAll.find(z=>z.touches>=8&&c3.close<z.price&&prevC.close>z.price&&last.close>prevC.close&&last.close-last.open>atr*0.7&&rsi<70&&price-z.price<15);const momDn=zonesAll.find(z=>z.touches>=8&&c3.close>z.price&&prevC.close<z.price&&last.close<prevC.close&&last.open-last.close>atr*0.7&&rsi>30&&z.price-price<15);if(momUp&&!isRej)msg+=`\n🔥 MOMENTUM BUY confirmed through ${f(momUp.price)}`;if(momDn&&!isRej)msg+=`\n🔥 MOMENTUM SELL confirmed through ${f(momDn.price)}`;
+  if(!isRej&&(brUp||brDn||momUp||momDn))msg+=`\nAdjusted Score BUY ${buyScore+(brUp?2:0)+(momUp?3:0)}/7 | SELL ${sellScore+(brDn?2:0)+(momDn?3:0)}/7`;
+       msg += `\n${scoreText}`; if(!plan) msg += `\nBuy only if m30 closes above: ${f(triggerHigh)}\nSell only if m30 closes below: ${f(triggerLow)}\nLevel: ${levelSignal}`; if (plan) msg += `\n\nEntry Zone: ${f(plan.entry-(isRej?0.5:atr*0.25))} - ${f(plan.entry+(isRej?0.5:atr*0.25))}\nStop Loss Zone: ${f(plan.sl-atr*0.2)} - ${f(plan.sl+atr*0.2)}\nTP1 Zone: ${f(plan.entry+(plan.tp-plan.entry)*0.5-atr*0.2)} - ${f(plan.entry+(plan.tp-plan.entry)*0.5+atr*0.2)}\nTP2 Zone: ${f(plan.tp-atr*0.2)} - ${f(plan.tp+atr*0.2)}\nRisk:Reward: 1:${plan.rr.toFixed(2)}`;
+  
+  else if (signal.includes("WAIT")) { const d = signal.startsWith("BUY") ? 1 : -1; const r = atr * 1.2; msg += `\n\nPreview Zones - No entry yet\nEntry Zone: ${f(price-atr*0.25)} - ${f(price+atr*0.25)}\nStop Loss Zone: ${f(price-d*r-atr*0.2)} - ${f(price-d*r+atr*0.2)}\nTP1 Zone: ${f(price+d*r*1.25-atr*0.2)} - ${f(price+d*r*1.25+atr*0.2)}\nTP2 Zone: ${f(price+d*r*2.5-atr*0.2)} - ${f(price+d*r*2.5+atr*0.2)}`; }
+  msg += `\nMajor above: ${f(majorHigh)}\nMajor below: ${f(majorLow)}`;
+ let tradeAlert = "";
+if (lastSignalSent === "BUY" && signal.startsWith("SELL")) tradeAlert = `⚠️ CLOSE BUY\nSell reversal confirmed against your buy.\nClose buy. Do not chase sell if entry zone passed.`;
+else if (lastSignalSent === "SELL" && signal.startsWith("BUY")) tradeAlert = `⚠️ CLOSE SELL\nBuy reversal confirmed against your sell.\nClose sell. Do not chase buy if entry zone passed.`;
+else if (lastSignalSent === "BUY" && sellScore > buyScore && price < support) tradeAlert = `⚠️ CLOSE BUY\nSellers winning ${sellScore}-${buyScore} and support broken.\nThis is reversal, not pullback.`;
+else if (lastSignalSent === "SELL" && buyScore > sellScore && price > resistance) tradeAlert = `⚠️ CLOSE SELL\nBuyers winning ${buyScore}-${sellScore} and resistance broken.\nThis is reversal, not pullback.`;
+else if (lastSignalSent === "BUY" && sellScore > buyScore) { tradeAlert = `⚠️ BUY DANGER\nDirection changing against buy, but support still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "BUY NOW"; req.query.force = "1"; }
+else if (lastSignalSent === "SELL" && buyScore > sellScore) { tradeAlert = `⚠️ SELL DANGER\nDirection changing against sell, but resistance still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "SELL NOW"; req.query.force = "1"; }
+if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
+  if (zb) { req.query.force = "1"; msg = "🔥 ZONE BREAK: " + zb.reason + "\n\n" + msg; }
+  const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
+  const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
+  
+  const min=new Date().getUTCMinutes();if(!((min>=0&&min<=2)||(min>=30&&min<=32))&&!req.query.manual)return res.status(200).json({skipped:true,min});const tg=await sendTelegram(msg);
+    sent = tg.ok; console.log("Telegram result", JSON.stringify(tg));
+ if (sent) await saveSignal(signal);  
+  return res.status(200).json({ signal, price, ema, rsi, atr, support, resistance, plan,debug: { prev, last, nearSupport, body, lowerWick, buyScore, sellScore }, sent, force: req.query.force, marketOpen, hr, min: now.getUTCMinutes(), candle: last.time });
+}
