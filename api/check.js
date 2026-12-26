@@ -50,7 +50,10 @@ let lastSignalSent = "";
 async function loadSignal(){try{const r=await fetch(process.env.KV_REST_API_URL+"/get/lastSignalSent",{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});const d=await r.json();return d.result||lastSignalSent;}catch(e){return lastSignalSent;}}
 async function saveSignal(v){lastSignalSent=v;try{await fetch(process.env.KV_REST_API_URL+"/set/lastSignalSent/"+encodeURIComponent(v),{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});}catch(e){}}
 export default async function handler(req, res) {
-  
+  const day = new Date().toLocaleString('en-US', { timeZone: 'Africa/Nairobi', weekday: 'short' });
+if (day === 'Sat' || day === 'Sun') {
+  return res.status(200).json({ ok: true, weekend: true });
+}
 const key = process.env.TWELVEDATA_API_KEY;lastSignalSent = await loadSignal();
 
   const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=30min&outputsize=2000&apikey=${key}`;
