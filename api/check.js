@@ -324,6 +324,18 @@ else if (lastSignalSent === "BUY" && sellScore > buyScore) { tradeAlert = `⚠�
 else if (lastSignalSent === "SELL" && buyScore > sellScore) { tradeAlert = `⚠️ SELL DANGER\nDirection changing against sell, but resistance still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "SELL NOW"; req.query.force = "1"; }
 if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
   if (zb) { req.query.force = "1"; msg = "🔥 ZONE BREAK: " + zb.reason + "\n\n" + msg; }
+    const base=candles.slice(-12,-2);const hi8=Math.max(...base.map(c=>c.high));const lo8=Math.min(...base.map(c=>c.low));let flips=0;for(let i=1;i<base.length;i++){if((base[i].close>base[i].open)!==(base[i-1].close>base[i-1].open))flips++}const wasChoppy=(hi8-lo8)<atr*2.8&&flips>=5&&Math.abs(base[base.length-1].close-base[0].close)<atr*1.2;
+  let trapUp=0,realUp=0,trapDn=0,realDn=0;for(let i=15;i<candles.length-5;i++){const b=candles.slice(i-10,i);const h=Math.max(...b.map(c=>c.high));const l=Math.min(...b.map(c=>c.low));if(h-l>atr*2.8)continue;const c=candles[i];const nxt=candles.slice(i+1,i+4);if(c.close>h){if(nxt.some(x=>x.close<h))trapUp++;else realUp++;i+=3;}else if(c.close<l){if(nxt.some(x=>x.close>l))trapDn++;else realDn++;i+=3;}}
+  const nextSup=zonesAll.filter(z=>z.type==="support"&&z.price<lo8).sort((a,b)=>b.price-a.price)[0];const nextRes=zonesAll.filter(z=>z.type==="resistance"&&z.price>hi8).sort((a,b)=>a.price-b.price)[0];
+  if(wasChoppy&&last.close<=hi8&&last.close>=lo8){signal="WAIT";msg=`🌀 CHOPPY MARKET\n${f(lo8)} - ${f(hi8)}\n⏳ WAIT breakout close above ${f(hi8)} or below ${f(lo8)}`;}
+  if(wasChoppy&&prevC.close<=hi8&&last.close>hi8){signal="WAIT";msg=`🚀 CHOPPY ZONE BROKEN UP\n${f(lo8)} - ${f(hi8)}\nPast up breaks: ${trapUp} traps / ${realUp} real\n👀 BUY bias, wait confirmation close above ${f(hi8)}`;}
+  if(wasChoppy&&prevC.close>=lo8&&last.close<lo8){signal="WAIT";msg=`🔻 CHOPPY ZONE BROKEN DOWN\n${f(lo8)} - ${f(hi8)}\nPast down breaks: ${trapDn} traps / ${realDn} real\n👀 SELL bias, wait confirmation close below ${f(lo8)}`;}
+  if(wasChoppy&&last.high>hi8&&last.close<hi8){signal="WAIT";msg=`⚠️ FALSE BREAK UP\nBack inside ${f(lo8)} - ${f(hi8)}\nPast up breaks: ${trapUp} traps / ${realUp} real\n❌ NO BUY, wait SELL confirmation`;}
+  if(wasChoppy&&last.low<lo8&&last.close>lo8){signal="WAIT";msg=`⚠️ FALSE BREAK DOWN\nBack inside ${f(lo8)} - ${f(hi8)}\nPast down breaks: ${trapDn} traps / ${realDn} real\n❌ NO SELL, wait BUY confirmation`;}
+  if(wasChoppy&&prevC.close>hi8&&last.close>hi8&&buyScore>sellScore){signal="BUY NOW";msg=`✅ BUY NOW\nChoppy zone ${f(lo8)} - ${f(hi8)} broken UP confirmed\n🎯 Target ${nextRes?f(nextRes.price):f(hi8+(hi8-lo8))}`;}
+  if(wasChoppy&&prevC.close<lo8&&last.close<lo8&&sellScore>buyScore){signal="SELL NOW";msg=`✅ SELL NOW\nChoppy zone ${f(lo8)} - ${f(hi8)} broken DOWN confirmed\n🎯 Target ${nextSup?f(nextSup.price):f(lo8-(hi8-lo8))}`;}
+  if(wasChoppy&&prevC.high>hi8&&prevC.close<hi8&&last.close<last.open&&last.close<prevC.low){signal="SELL NOW";msg=`🔻 SELL NOW - FALSE BREAK UP\nBuyers trapped above ${f(hi8)}\n🎯 Target ${f(lo8)}${nextSup?" then "+f(nextSup.price):""}`;}
+  if(wasChoppy&&prevC.low<lo8&&prevC.close>lo8&&last.close>last.open&&last.close>prevC.high){signal="BUY NOW";msg=`🚀 BUY NOW - FALSE BREAK DOWN\nSellers trapped below ${f(lo8)}\n🎯 Target ${f(hi8)}${nextRes?" then "+f(nextRes.price):""}`;}
   const now = new Date(), dayNum = now.getUTCDay(), hr = now.getUTCHours();
 const marketOpen = !(dayNum === 6 || (dayNum === 0 && hr < 22));
   
