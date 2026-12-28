@@ -218,8 +218,8 @@ else if (lastSignalSent === "BUY" && sellScore > buyScore) { tradeAlert = `⚠�
 else if (lastSignalSent === "SELL" && buyScore > sellScore) { tradeAlert = `⚠️ SELL DANGER\nDirection changing against sell, but resistance still holds.\nPullback or early reversal: hold, move SL to breakeven if in profit. Do not close yet.`; signal = "SELL NOW"; req.query.force = "1"; }
 if (tradeAlert) msg = tradeAlert + "\n\n" + msg; let sent = false;
   if (zb) { req.query.force = "1"; msg = "🔥 ZONE BREAK: " + zb.reason + "\n\n" + msg; }
-  const now = new Date(), day = now.getUTCDay(), hr = now.getUTCHours();
-  const marketOpen = !(day === 6 || (day === 0 && hr < 22) || (day === 5 && hr >= 21) || hr === 21);
+  const now = new Date(), dayNum = now.getUTCDay(), hr = now.getUTCHours();
+const marketOpen = !(dayNum === 6 || (dayNum === 0 && hr < 22));
   
   const min=new Date().getUTCMinutes();if(!((min>=0&&min<=2)||(min>=30&&min<=32))&&!req.query.manual)return res.status(200).json({skipped:true,min});const tg=await sendTelegram(msg);
     sent = tg.ok; console.log("Telegram result", JSON.stringify(tg));
