@@ -89,7 +89,7 @@ async function loadSignal(){try{const r=await fetch(process.env.KV_REST_API_URL+
 async function saveSignal(v){lastSignalSent=v;try{await fetch(process.env.KV_REST_API_URL+"/set/lastSignalSent/"+encodeURIComponent(v),{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});}catch(e){}}
 
 async function fetchTF(interval, size, key){
-  const u = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${interval}&outputsize=${size}&apikey=${key}`;
+  const u = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${interval}&outputsize=${size}&timezone=Africa/Nairobi&apikey=${key}&apikey=${key}`;
   const d = await (await fetchRetry(u)).json();
   if(!d.values) return [];
   return d.values.slice().reverse().map(v=>({
