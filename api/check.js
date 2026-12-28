@@ -49,6 +49,53 @@ function zoneBreakSignal(candles, ema) {
 let lastSignalSent = "";
 async function loadSignal(){try{const r=await fetch(process.env.KV_REST_API_URL+"/get/lastSignalSent",{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});const d=await r.json();return d.result||lastSignalSent;}catch(e){return lastSignalSent;}}
 async function saveSignal(v){lastSignalSent=v;try{await fetch(process.env.KV_REST_API_URL+"/set/lastSignalSent/"+encodeURIComponent(v),{headers:{Authorization:"Bearer "+process.env.KV_REST_API_TOKEN}});}catch(e){}}
+
+async function fetchTF(interval, size, key){
+  const u = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${interval}&outputsize=${size}&apikey=${key}`;
+  const d = await (await fetchRetry(u)).json();
+  if(!d.values) return [];
+  return d.values.slice().reverse().map(v=>({
+    open:+v.open, high:+v.high, low:+v.low, close:+v.close
+  }));
+}
+
+function readTF(c){
+  if(c.length < 10) return {label:'NO DATA', buy:0, sell:0, flow:''};
+  let buy=0, sell=0;
+  const last=c[c.length-1], prev=c[c.length-2], prev2=c[c.length-3];
+  const body=Math.abs(last.close-last.open);
+  const range=last.high-last.low || 0.0001;
+  const upper=last.high-Math.max(last.open,last.close);
+  const lower=Math.min(last.open,last.close)-last.low;
+  const closePos=(last.close-last.low)/range;
+
+  // 1 Body vs wick + 2 Close position
+  if(body/range > 0.6 && last.close>last.open) buy+=2;
+  if(body/range > 0.6 && last.close<last.open) sell+=2;
+  if(upper > body && upper/range > 0.4) sell+=2;
+  if(lower > body && lower/range > 0.4) buy+=2;
+  if(closePos > 0.75) buy+=1;
+  if(closePos < 0.25) sell+=1;
+
+  // 3 Engulfing
+  if(last.close>last.open && prev.close<prev.open && last.close>prev.open && last.open<prev.close) buy+=2;
+  if(last.close<last.open && prev.close>prev.open && last.close<prev.open && last.open>prev.close) sell+=2;
+
+  // 4 Consecutive closes / structure
+  if(last.close>prev.high && prev.close>prev2.high) buy+=2;
+  else if(last.close>prev.high) buy+=1;
+  if(last.close<prev.low && prev.close<prev2.low) sell+=2;
+  else if(last.close<prev.low) sell+=1;
+
+  // 5 Displacement vs small consolidation
+  const avgRange=c.slice(-10).reduce((s,x)=>s+(x.high-x.low),0)/10;
+  if(range > avgRange*1.5 && last.close>last.open) buy+=1;
+  if(range > avgRange*1.5 && last.close<last.open) sell+=1;
+
+  const flow=c.slice(-5).map(x=>x.close>x.open?'G':x.close<x.open?'R':'-').join(' ');
+  const label=buy>=sell+3?'UPTREND':sell>=buy+3?'DOWNTREND':'NO TRADE';
+  return {label, buy, sell, flow};
+}
 export default async function handler(req, res) {
   const day = new Date().toLocaleString('en-US', { timeZone: 'Africa/Nairobi', weekday: 'short' });
 if (day === 'Sat' || day === 'Sun') {
