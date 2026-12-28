@@ -130,7 +130,7 @@ function readTF(c){
   if(range > avgRange*1.5 && last.close>last.open) buy+=1;
   if(range > avgRange*1.5 && last.close<last.open) sell+=1;
 
-  const flow=c.slice(-5).map(x=>x.close>x.open?'G':x.close<x.open?'R':'-').join(' ');
+    const flow='';
   const label=buy>=sell+3?'UPTREND':sell>=buy+3?'DOWNTREND':'NO TRADE';
   return {label, buy, sell, flow};
 }
