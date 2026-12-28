@@ -117,6 +117,22 @@ const candles = lastMinute === periodStart ? all.slice(0, -1) : all;
   let live={};try{live=await(await fetchRetry(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${key}`)).json();}catch(e){}
 const price = last.close;
 const livePrice = +live.price || price;
+
+  const [c5,c15] = await Promise.all([
+  fetchTF('5min',100,key),
+  fetchTF('15min',100,key)
+]);
+const c10=[];
+for(let i=0;i+1<c5.length;i+=2){
+  const a=c5[i], b=c5[i+1];
+  c10.push({open:a.open, high:Math.max(a.high,b.high), low:Math.min(a.low,b.low), close:b.close});
+}
+const tf5=readTF(c5), tf10=readTF(c10), tf15=readTF(c15), tf30=readTF(candles);
+const tfText =
+`M5: ${tf5.label} ${tf5.buy}/${tf5.sell} ${tf5.flow}\n`+
+`M10: ${tf10.label} ${tf10.buy}/${tf10.sell} ${tf10.flow}\n`+
+`M15: ${tf15.label} ${tf15.buy}/${tf15.sell} ${tf15.flow}\n`+
+`M30: ${tf30.label} ${tf30.buy}/${tf30.sell} ${tf30.flow}`;
   let ema = closes.slice(0, 50).reduce((a, b) => a + b, 0) / 50;
   const k = 2 / 51;
   for (let i = 50; i < closes.length; i++) ema = closes[i] * k + ema * (1 - k);
