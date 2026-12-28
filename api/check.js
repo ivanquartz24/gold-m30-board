@@ -17,6 +17,44 @@ function detectZones(candles) {
   }
   return zones.filter(z => z.touches >= 3);
 }
+function decideSignal(m30Close, support, reclaim) {
+  if (reclaim <= support) return "WAIT";
+  if (m30Close < support) return "SELL";
+  if (m30Close > reclaim) return "BUY";
+  return "WAIT";
+}
+
+function makeZones(signal, entryLow, entryHigh) {
+  let slLow, slHigh, tp1Low, tp1High, tp2Low, tp2High;
+
+  if (signal === "SELL") {
+    slLow = entryHigh;
+    slHigh = entryHigh + 3.23;
+    tp1Low = entryLow - 7.66;
+    tp1High = entryLow - 4.03;
+    tp2Low = entryLow - 14.00;
+    tp2High = entryLow - 10.00;
+  } else if (signal === "BUY") {
+    slLow = entryLow - 3.23;
+    slHigh = entryLow;
+    tp1Low = entryHigh + 4.03;
+    tp1High = entryHigh + 7.66;
+    tp2Low = entryHigh + 10.00;
+    tp2High = entryHigh + 14.00;
+  } else {
+    return null;
+  }
+
+  const mid = (entryLow + entryHigh) / 2;
+  if (signal === "SELL" && !(slLow > mid && tp1High < mid)) return null;
+  if (signal === "BUY" && !(slHigh < mid && tp1Low > mid)) return null;
+
+  const risk = Math.abs(mid - ((slLow + slHigh) / 2));
+  const reward = Math.abs(((tp1Low + tp1High) / 2) - mid);
+  if (risk === 0 || reward / risk < 1.0) return null;
+
+  return { entryLow, entryHigh, slLow, slHigh, tp1Low, tp1High, tp2Low, tp2High, rr: (reward / risk).toFixed(2) };
+}
 function zoneBreakSignal(candles, ema) {
   const zones = detectZones(candles.slice(0, -1));
   const last = candles[candles.length - 1];
