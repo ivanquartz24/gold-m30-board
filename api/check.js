@@ -9,7 +9,7 @@ function detectZones(candles) {
     if (upperWick > body * 1.2) points.push({ price: c.high, type: 'resistance' });
     if (lowerWick > body * 1.2) points.push({ price: c.low, type: 'support' });
   }
-  const tol = 3, zones = [];
+  const tol = 7, zones = [];
   for (const p of points) {
     let z = zones.find(z => Math.abs(z.price - p.price) <= tol && z.type === p.type);
     if (z) { z.touches++; z.price = (z.price + p.price) / 2; }
