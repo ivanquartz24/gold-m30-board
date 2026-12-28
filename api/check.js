@@ -272,6 +272,7 @@ if(signal==="SELL BIAS"&&zonesAll.some(z=>z.type==="support"&&prevC.close<z.pric
   
   else if (signal.includes("WAIT")) { const d = signal.startsWith("BUY") ? 1 : -1; const r = atr * 1.2; msg += `\n\nPreview Zones - No entry yet\nEntry Zone: ${f(price-atr*0.25)} - ${f(price+atr*0.25)}\nStop Loss Zone: ${f(price-d*r-atr*0.2)} - ${f(price-d*r+atr*0.2)}\nTP1 Zone: ${f(price+d*r*1.25-atr*0.2)} - ${f(price+d*r*1.25+atr*0.2)}\nTP2 Zone: ${f(price+d*r*2.5-atr*0.2)} - ${f(price+d*r*2.5+atr*0.2)}`; }
   msg += `\nMajor above: ${f(majorHigh)}\nMajor below: ${f(majorLow)}`;
+  msg += `\n${tfText}`;
  let tradeAlert = "";
 if (lastSignalSent === "BUY" && signal.startsWith("SELL")) tradeAlert = `⚠️ CLOSE BUY\nSell reversal confirmed against your buy.\nClose buy. Do not chase sell if entry zone passed.`;
 else if (lastSignalSent === "SELL" && signal.startsWith("BUY")) tradeAlert = `⚠️ CLOSE SELL\nBuy reversal confirmed against your sell.\nClose sell. Do not chase buy if entry zone passed.`;
