@@ -292,7 +292,19 @@ else if (!plan && engulfSell && nearResistance && strongBody && !weakSell) {
 else if (plan && !buy) signal = "SELL BIAS";
   if(rejectSell&&nearResistance){signal="SELL NOW - REJECTION";const risk=Math.max((last.high+1)-price,2);const tp=Math.max(support,price-risk*2);plan={side:"SELL",entry:price,sl:last.high+1,tp,rr:(price-tp)/risk};}
 if(rejectBuy&&nearSupport){signal="BUY NOW - REJECTION";const risk=Math.max(price-(last.low-1),2);const tp=Math.min(resistance,price+risk*2);plan={side:"BUY",entry:price,sl:last.low-1,tp,rr:(tp-price)/risk};}
-  const isRej=signal.includes("REJECTION");
+ const p=pressure(c5);
+if(p && p.bear>=4 && p.drop>atr*0.9 && p.lowerHighs &&
+   p.last.close<p.prev.low && p.lower<p.body*0.6 && price<ema){
+  const risk=Math.min(Math.max(p.prev.high+1-price,atr*0.6),atr*1.4);
+  signal="SELL NOW - MOMENTUM";
+  plan={side:"SELL",entry:price,sl:price+risk,tp:price-risk*2,rr:2};
+}
+else if(p && p.bull>=4 && p.rise>atr*0.9 && p.higherLows &&
+   p.last.close>p.prev.high && p.upper<p.body*0.6 && price>ema){
+  const risk=Math.min(Math.max(price-(p.prev.low-1),atr*0.6),atr*1.4);
+  signal="BUY NOW - MOMENTUM";
+  plan={side:"BUY",entry:price,sl:price-risk,tp:price+risk*2,rr:2};
+} const isRej=signal.includes("REJECTION");
 let buyScore = 0, sellScore = 0;
 const scoreBody = Math.abs(last.close - last.open);
 const scoreUpper = last.high - Math.max(last.open, last.close);
