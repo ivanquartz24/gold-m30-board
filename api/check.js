@@ -134,7 +134,22 @@ function readTF(c){
   const label=buy>=sell+3?'UPTREND':sell>=buy+3?'DOWNTREND':'NO TRADE';
   return {label, buy, sell, flow};
 }
-export default async function handler(req, res) {
+function pressure(c){
+  const x=c.slice(0,-1).slice(-6); // closed M5 candles
+  if(x.length<6) return null;
+  const bear=x.filter(v=>v.close<v.open).length;
+  const bull=x.filter(v=>v.close>v.open).length;
+  const drop=x[0].open-x[5].close;
+  const rise=x[5].close-x[0].open;
+  const last=x[5], prev=x[4];
+  const body=Math.abs(last.close-last.open)||0.01;
+  const upper=last.high-Math.max(last.open,last.close);
+  const lower=Math.min(last.open,last.close)-last.low;
+  const lowerHighs=x[5].high<x[3].high && x[3].high<x[1].high;
+  const higherLows=x[5].low>x[3].low && x[3].low>x[1].low;
+  return {bear,bull,drop,rise,last,prev,body,upper,lower,lowerHighs,higherLows,
+    high:Math.max(...x.map(v=>v.high)), low:Math.min(...x.map(v=>v.low))};
+} export default async function handler(req, res) {
   const day = new Date().toLocaleString('en-US', { timeZone: 'Africa/Nairobi', weekday: 'short' });
 if (day === 'Sat' || day === 'Sun') {
   return res.status(200).json({ ok: true, weekend: true });
